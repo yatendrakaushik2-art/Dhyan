@@ -1,5 +1,15 @@
-// Dhyan offline cache: serve from cache at once, refresh in the background.
-const CACHE = 'dhyan-v1';
+/*
+ * Dhyan service worker: makes the app installable and usable offline.
+ *
+ * Strategy
+ *   - The page itself (navigation requests): network first, so a new release
+ *     shows up on the next open. Falls back to the cached copy when offline.
+ *   - Everything else (icons, manifest, fonts): cache first, refreshed in the
+ *     background.
+ *
+ * Releasing: bump CACHE whenever a file in SHELL changes its name or is removed.
+ */
+const CACHE = 'dhyan-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -15,16 +25,24 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(e.request);
-      const fresh = fetch(e.request)
-        .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) cache.put(e.request, res.clone());
-          return res;
-        })
-        .catch(() => hit);
+      const keep = (res) => {
+        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+        return res;
+      };
+      if (req.mode === 'navigate') {
+        try {
+          return keep(await fetch(req));
+        } catch (err) {
+          return (await cache.match(req)) || (await cache.match('./index.html'));
+        }
+      }
+      const hit = await cache.match(req);
+      const fresh = fetch(req).then(keep).catch(() => hit);
       return hit || fresh;
     })
   );
