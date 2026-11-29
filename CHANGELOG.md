@@ -2,6 +2,20 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 2.2.0 (2026-11-30)
+
+Refinement pass after the first run on a real phone.
+
+### Fixed
+- The moon was drawn at a fixed height and landed on the water when the sky was short. It now sits above its painted reflection and is hidden if the sky has no room.
+- Subjects carried over from 1.x were all shades of green, so every flag was green. They are given distinct colours once, on load.
+
+### Changed
+- The clock now floats on the scene over the river, with glass minus and plus buttons. The control sheet is two rows (mode and subjects, then the start button), so much more of the painting shows.
+- Timer or stopwatch is chosen with the first chip in the row.
+- Flags use a fixed festive palette with a shaded fold and a hem, instead of flat subject colours.
+- Lamps cast a soft contact shadow so they sit on the stone.
+
 ## 2.1.0 (2026-11-30)
 
 Painted artwork.
