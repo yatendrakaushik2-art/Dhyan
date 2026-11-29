@@ -214,7 +214,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
           <dt>Plant</dt><dd>When you finish, the tree is planted in your forest. Open the Forest tab right then and tap the meadow to choose its spot.</dd>
           <dt>Early</dt><dd>If you stop early, whatever has grown is planted. No tree ever dies.</dd>
           <dt>Steady</dt><dd>A tree you never left keeps shedding leaves or petals on the wind.</dd>
-          <dt>Play</dt><dd>In the forest, tap a tree to shake it, tap the grass and Zorro comes, swipe for a gust of wind. On the Grow screen, tap the tree to change its kind.</dd>
+          <dt>Play</dt><dd>In the forest, tap a tree to shake it, tap the grass and Zorro comes, swipe for a gust of wind.</dd>
         </dl>
       </div>
       <h2 class="sec">Session</h2>
@@ -526,7 +526,7 @@ function Scene(cv,src,opt){
 
     /* ---- the dog decides where to be ---- */
     var want=null;
-    if(mode==='home'||A)want={x:HERO.x-300,y:HERO.y+12};
+    if(mode==='home')want=A?{x:HERO.x-300,y:HERO.y+12}:{x:430,y:HERO.y+14};      // alone on the path, or beside the growing tree
     else if(T<dog.tapTill)want={x:dog.tx,y:dog.ty};
     else if(nt>.6)want={x:HERO.x-290,y:HERO.y+8};
     else{if(T>dog.until){dog.wx=90+Math.random()*760;dog.wy=930+Math.random()*470;dog.until=T+9+Math.random()*10}want={x:dog.wx==null?dog.x:dog.wx,y:dog.wy==null?dog.y:dog.wy}}
@@ -544,7 +544,6 @@ function Scene(cv,src,opt){
     /* ---- the tree of the running session ---- */
     var hero=null;
     if(mode==='home'&&A){hero=heroOf(A.k,A.min,A.g);hero.paused=A.paused;hero.done=A.done;
-      if(!lastStage&&!A.done&&A.g<.03){var pv0=heroOf(A.k,A.min,1);burst(HERO.x,HERO.y,pv0.h,pv0.leaf,18)}      // planting: the preview scatters, a seed remains
       if(lastStage&&lastStage!==hero.a&&!A.done){heroShake=T;burst(HERO.x,HERO.y,hero.h,hero.leaf,10)}
       lastStage=hero.a;
       if(!A.paused&&!A.done&&Math.random()<dt*(hero.grown?.9:.25))burst(HERO.x,HERO.y,hero.h,hero.leaf,1);
@@ -552,9 +551,7 @@ function Scene(cv,src,opt){
     function drawHero(){
       if(mode!=='home')return;
       var x=X(HERO.x),y=Y(HERO.y);
-      if(!hero){                                      // nothing growing: show the tree this session would grow, at the size it would reach
-        if(d.preview){var pv=heroOf(d.preview.k,d.preview.min,1),pvh=pv.h*K;shadowAt(x,y,pvh*.75,nt);tree(pv.a,x,y+6*K,pvh,swayOf(1.3,pvh,wd,1),nt*.8,false,1)}
-        return}
+      if(!hero)return;                                // nothing growing: the meadow stays empty, only the dog and the wind
       var hpx=hero.h*K,pop=Math.max(0,1-(T-heroShake)/.9),lean=swayOf(1.3,hpx,wd,hero.grown?1:1.7)+Math.sin((T-heroShake)*22)*pop*hpx*.03;
       shadowAt(x,y,Math.max(40*K,hpx*(hero.grown?.75:.4)),nt);
       add(spark,x,y-hpx*.5,hpx*1.5+40,hpx*1.5+40,(hero.paused||hero.done?.05:.16)+.05*Math.sin(T*2.4));     // the growing tree glows a little
@@ -577,6 +574,10 @@ function Scene(cv,src,opt){
     if(!dogDone&&!heroDone){if(dog.y<=HERO.y){drawDog();drawHero()}else{drawHero();drawDog()}}
     else{if(!dogDone)drawDog();if(!heroDone)drawHero()}
 
+    /* on the quiet screen the wind shows itself: now and then a leaf or petal blows across the meadow */
+    if(mode==='home'&&parts.length<26&&Math.random()<dt*(.55+wd+Math.abs(gust)*3)){
+      var wk=leafChips(KINDS[Math.floor(Math.random()*KINDS.length)].a);
+      if(wk){var wy=700+Math.random()*820;parts.push({x:-30,y:wy-60*Math.random(),vx:70+Math.random()*90,vy:-4+Math.random()*14,r:Math.random()*6.28,vr:(Math.random()-.5)*6,t:0,life:9+Math.random()*4,img:wk[Math.floor(Math.random()*wk.length)],s:persp(wy),ph:Math.random()*6.28})}}
     /* loose leaves and petals ride the wind */
     parts=parts.filter(function(p){p.t+=dt;if(p.t>p.life)return false;p.x+=(p.vx+(wd-.2)*70+gust*420)*dt;p.y+=(p.vy+Math.sin(T*3+p.ph)*10)*dt;p.r+=p.vr*dt;
       var z=13*p.s*K+3,a=Math.min(1,p.t*4)*Math.min(1,(p.life-p.t)*1.5);c.save();c.translate(X(p.x),Y(p.y));c.rotate(p.r);c.globalAlpha=a*(1-nt*.35);c.drawImage(p.img,-z/2,-z/2,z,z);c.restore();return true});
@@ -602,10 +603,8 @@ function Scene(cv,src,opt){
     if(d.placing!=null){if(py>HORIZON+20&&opt.onPlace)opt.onPlace(Math.max(30,Math.min(PW-30,px)),Math.max(FIELD_TOP,Math.min(FIELD_BOT,py)));return}
     var dps=persp(dog.y);
     if(Math.abs(px-dog.x)<130*dps&&py<dog.y+20&&py>dog.y-260*dps){hopTill=T+1.4;if(opt.onDog)opt.onDog();return}
-    if(mode==='home'){                                // the tree itself: shake it while it grows, change its kind while it waits
-      if(Math.abs(px-HERO.x)<240&&py<HERO.y+30&&py>HERO.y-720){
-        if(d.active&&!d.active.done){var hi=heroOf(d.active.k,d.active.min,d.active.g);heroShake=T;burst(HERO.x,HERO.y,hi.h,hi.leaf,8)}
-        else if(!d.active&&opt.onHeroTap)opt.onHeroTap()}
+    if(mode==='home'){                                // the growing tree shakes when tapped
+      if(d.active&&!d.active.done&&Math.abs(px-HERO.x)<240&&py<HERO.y+30&&py>HERO.y-720){var hi=heroOf(d.active.k,d.active.min,d.active.g);heroShake=T;burst(HERO.x,HERO.y,hi.h,hi.leaf,8)}
       return}
     for(i=trees.length-1;i>=0;i--){t=trees[i];var ps=persp(t.y),h=t.h*ps;
       if(Math.abs(px-t.x)<Math.max(26,h*.36)&&py<t.y+14&&py>t.y-h-8){t.shake=T;burst(t.x,t.y,h,t.leaf,t.grown?9:3);if(opt.onTree)opt.onTree(t.s);return}}
@@ -747,8 +746,7 @@ function mainSrc(){
     /* a stopwatch tree reaches tree form in 20 minutes and then keeps gaining size with the minutes */
     a={g:timer?Math.min(1,e/(A.target*60000)):Math.min(1,e/1200000),k:A.k||0,min:timer?A.target:Math.max(25,e/60000),paused:!!A.pAt,away:A.away}}
   else if(lastDone)a={g:lastDone.g,k:lastDone.k,min:lastDone.tm,paused:false,done:true};        // the finished tree stays up until dismissed
-  return{seed:S.seed,sessions:S.sessions,active:a,placing:null,
-    preview:a?null:{k:S.kind||0,min:S.set.mode==='timer'?S.set.dur:60}};
+  return{seed:S.seed,sessions:S.sessions,active:a,placing:null};
 }
 function forestSrc(){return{seed:S.seed,sessions:S.sessions,active:null,placing:placing}}
 function forestUI(){$('#exBtn').hidden=S.sessions.length>=3;$('#placeBar').hidden=placing==null;header()}
@@ -883,8 +881,7 @@ if(S.active&&S.active.hid)checkAway();
 header();show();
 main=Scene($('#cv'),mainSrc,{mode:'home',
   onEnv:function(env){document.documentElement.setAttribute('data-sky',env.night>.5?'night':'day')},
-  onLayout:function(g){$('#float').style.top=g.clockY+'px'},
-  onHeroTap:nextKind
+  onLayout:function(g){$('#float').style.top=g.clockY+'px'}
 });
 setInterval(tick,500);
 })();

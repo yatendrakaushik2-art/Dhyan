@@ -2,6 +2,15 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 3.1.1 (2026-11-30)
+
+### Changed
+- The Grow screen no longer shows a tree before a session. Only the dog sits on the path, in the wind. The tree appears when a seed is planted.
+- Leaves and petals blow across the empty meadow so the wind is visible.
+
+### Removed
+- Preview tree and tap-the-tree-to-change-kind.
+
 ## 3.1.0 (2026-11-30)
 
 Declutter. One thing per screen.

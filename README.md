@@ -26,7 +26,7 @@ The scene is a painted meadow. It follows the real clock: day, dusk, night, dawn
 
 The app has two scenes, kept apart on purpose so that neither is crowded.
 
-1. **Grow screen.** Only the tree, the time and one button. Before a session it shows the tree you are about to grow, at the size the chosen length will give. Three pills set the kind of tree (Neem, Gulmohar, Amaltas, Banyan), the subject, and timer or stopwatch. Each pill steps to its next value when tapped.
+1. **Grow screen.** Before a session it is only the meadow, the dog sitting on the path, the time and one button, with the wind moving the grass and blowing a leaf across now and then. Three pills set the kind of tree (Neem, Gulmohar, Amaltas, Banyan), the subject, and timer or stopwatch. Each pill steps to its next value when tapped.
 2. **Grow.** Press Plant and a seed sprouts, becomes a sapling, a young tree, then the tree you chose. It keeps growing for the whole session and bends in the wind while it does.
 3. **Plant.** When the session ends the tree goes to your forest. "See it in your forest" opens the Forest tab, the tree flies in, and a tap on the meadow moves it to the spot you want.
 4. **Forest tab.** Every tree you ever grew stands there, swaying. The count is at the top.
@@ -38,7 +38,7 @@ The app has two scenes, kept apart on purpose so that neither is crowded.
 | Steady | A tree you never left keeps shedding leaves or petals on the wind |
 | The dog | Zorro sits beside the tree while it grows, wanders by day, sleeps at night |
 
-Touch in the forest: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind. On the Grow screen, tap the tree to change its kind.
+Touch in the forest: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind.
 
 ## Features
 
@@ -114,9 +114,8 @@ There is no build step and no dependency to install. `tools/cut_art.py` is only 
 `Scene` knows nothing about timers. It calls `src()` every frame and draws what it gets back:
 
 ```js
-{ seed, sessions, active, preview, placing }
+{ seed, sessions, active, placing }
 // active:  { g, k, min, paused, away, done } for the running (or just finished) session, or null
-// preview: { k, min } the tree to show while nothing is growing, or null
 // placing: id of the tree that may still be moved, or null
 ```
 
@@ -124,10 +123,10 @@ There are two instances, chosen by `opt.mode`:
 
 | Mode | Used by | Draws |
 | --- | --- | --- |
-| `home` | Grow screen | The growing tree (30% larger, kept inside the frame by `heroOf`), the dog sitting beside it. No planted trees |
+| `home` | Grow screen | The dog on the path. During a session, the growing tree (30% larger, kept inside the frame by `heroOf`) with the dog beside it. No planted trees |
 | `forest` | Forest tab, example forest | Every planted tree, the dog wandering. No growing tree |
 
-It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onHeroTap()`, `onEnv(env)`, `onLayout({clockY})`.
+It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onEnv(env)`, `onLayout({clockY})`.
 
 The artwork is painted, not drawn by code. Rendering is split in two for speed:
 
