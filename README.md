@@ -24,10 +24,12 @@ Dhyan is a personal, single-user web app. It installs to a phone home screen, wo
 
 The scene is a painted meadow. It follows the real clock: day, dusk, night, dawn.
 
-1. **Choose** a kind of tree (Neem, Gulmohar, Amaltas, Banyan) and a subject.
-2. **Grow.** A seed sprouts at the front of the meadow, becomes a sapling, a young tree, then the tree you chose. It keeps growing for the whole session and bends in the wind while it does.
-3. **Plant.** When the session ends the tree is carried to a place in the meadow. Tap the meadow right then to choose the spot.
-4. **Forest.** Every tree you ever grew stands there, swaying. The count is always on screen.
+The app has two scenes, kept apart on purpose so that neither is crowded.
+
+1. **Grow screen.** Only the tree, the time and one button. Before a session it shows the tree you are about to grow, at the size the chosen length will give. Three pills set the kind of tree (Neem, Gulmohar, Amaltas, Banyan), the subject, and timer or stopwatch. Each pill steps to its next value when tapped.
+2. **Grow.** Press Plant and a seed sprouts, becomes a sapling, a young tree, then the tree you chose. It keeps growing for the whole session and bends in the wind while it does.
+3. **Plant.** When the session ends the tree goes to your forest. "See it in your forest" opens the Forest tab, the tree flies in, and a tap on the meadow moves it to the spot you want.
+4. **Forest tab.** Every tree you ever grew stands there, swaying. The count is at the top.
 
 | Detail | Rule |
 | --- | --- |
@@ -36,7 +38,7 @@ The scene is a painted meadow. It follows the real clock: day, dusk, night, dawn
 | Steady | A tree you never left keeps shedding leaves or petals on the wind |
 | The dog | Zorro sits beside the tree while it grows, wanders by day, sleeps at night |
 
-Touch: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind.
+Touch in the forest: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind. On the Grow screen, tap the tree to change its kind.
 
 ## Features
 
@@ -100,24 +102,32 @@ There is no build step and no dependency to install. `tools/cut_art.py` is only 
 | 2 | Helpers | Seeded random numbers, date and time formatting |
 | 3 | Scene | `Scene(canvas, src, opt)`: the meadow, the trees, the dog, all motion and touch |
 | 4 | Session engine | Start, pause, finish, away detection, chime, wake lock |
-| 5 | Home screen | The floating clock and the control sheet in its three states: idle, running, done |
+| 5 | Grow screen | The floating clock, the three pills and the control sheet in its three states: idle, running, done |
 | 6 | Journal | Today, totals, 7 day chart, subjects, session list |
 | 7 | Settings | Goal, rules, subjects |
 | 8 | Backup and restore | File and text export, validated import |
 | 9 | Example forest | A generated 140 hour forest shown to new users |
-| 10 | Navigation, install, boot | Tabs, install prompt, service worker registration |
+| 10 | Navigation, install, boot | The four tabs (`go`), the lazily created forest scene, install prompt, service worker registration |
 
 ### The scene
 
 `Scene` knows nothing about timers. It calls `src()` every frame and draws what it gets back:
 
 ```js
-{ seed, sessions, active, placing }
-// active:  { g, k, min, paused, away } for the running session, or null
-// placing: id of the tree being given a spot, or null
+{ seed, sessions, active, preview, placing }
+// active:  { g, k, min, paused, away, done } for the running (or just finished) session, or null
+// preview: { k, min } the tree to show while nothing is growing, or null
+// placing: id of the tree that may still be moved, or null
 ```
 
-It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onEnv(env)`, `onLayout({clockY})`.
+There are two instances, chosen by `opt.mode`:
+
+| Mode | Used by | Draws |
+| --- | --- | --- |
+| `home` | Grow screen | The growing tree (30% larger, kept inside the frame by `heroOf`), the dog sitting beside it. No planted trees |
+| `forest` | Forest tab, example forest | Every planted tree, the dog wandering. No growing tree |
+
+It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onHeroTap()`, `onEnv(env)`, `onLayout({clockY})`.
 
 The artwork is painted, not drawn by code. Rendering is split in two for speed:
 
@@ -208,6 +218,7 @@ Installed copies pick up a new release the next time they are opened with a conn
 ## Design decisions
 
 - **Painted art, coded motion.** Code-drawn shapes looked flat. Paintings give the look, code gives the life.
+- **Two calm screens instead of one busy one.** Version 3.0 put the growing tree, the whole forest, the dog and three rows of chips on one screen, and it felt cluttered. Growing and collecting are separate moments, so they get separate screens.
 - **The loop comes first.** Watch one thing grow, place it, see the collection. Earlier versions had a pretty scene and no loop, and felt empty.
 - **No punishment.** Focus apps that destroy progress on a slip create guilt and get abandoned. Here a slip only withholds a reward, and an early stop still plants something.
 - **No streak counter.** The journal reports "planted on N of the last 30 days" instead of a streak that can break.

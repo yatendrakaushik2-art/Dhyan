@@ -38,7 +38,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .view{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 20px}
 
 /* home: scene + sheet */
-#v-home{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#v-home,#v-forest{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .scene{position:relative;flex:1;min-height:190px;background:#0a1226;touch-action:manipulation}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:#fff;text-shadow:0 1px 6px rgba(0,0,20,.55);pointer-events:none}
@@ -58,6 +58,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--solid);border-color:var(--ink)}
+.pick{display:flex;gap:8px}
+.pick .chip{flex:1 1 0;min-width:0;justify-content:center;padding:9px 8px}
+.pick .chip span.t{overflow:hidden;text-overflow:ellipsis}
+.placebar{position:absolute;left:12px;right:12px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(10,18,40,.55);color:#fff;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.glassbtn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:7px 16px;font-weight:600}
 .chip.mode{border-color:var(--accent);color:var(--accent);background:none;font-weight:600}
 .chip.mode::after{content:"\21C4";opacity:.75}
 .chip img{height:22px;width:auto;margin:-3px 0 -3px -4px}
@@ -70,7 +75,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .done h2{font-family:var(--display);font-size:23px;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .done p{margin:0;color:var(--muted)}
 
-nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--solid)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--solid)}
 nav button{border:0;background:none;padding:11px 4px 13px;font-weight:600;font-size:14px;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
 nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 
@@ -134,9 +139,8 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
   <main>
     <section class="view" id="v-home">
       <div class="scene">
-        <canvas id="cv" aria-label="Your forest"></canvas>
+        <canvas id="cv" aria-label="The tree you are growing"></canvas>
         <div class="top"><h1>DHYAN</h1><div id="stage"></div></div>
-        <button class="peek" id="exBtn" type="button">See it after 140 hours</button>
         <div class="float" id="float">
           <button class="glass" type="button" id="minus" aria-label="5 minutes less">&minus;</button>
           <div>
@@ -148,8 +152,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
       </div>
 
       <div class="sheet" id="idle">
-        <div class="chips" id="kindChips" aria-label="Mode and kind of tree"></div>
-        <div class="chips" id="tagChips" aria-label="Subject"></div>
+        <div class="pick" id="pick" aria-label="Tree, subject and mode. Tap one to change it"></div>
         <button class="primary" type="button" id="start">Plant a seed</button>
       </div>
 
@@ -166,7 +169,17 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
         <p id="doneText"></p>
         <div class="clock" id="brkClock" hidden>05:00</div>
         <div class="chips" id="brkChips"></div>
-        <button class="primary" type="button" id="doneBack">Done</button>
+        <button class="primary" type="button" id="toForest">See it in your forest</button>
+        <button class="linkbtn" type="button" id="doneBack">Stay here</button>
+      </div>
+    </section>
+
+    <section class="view" id="v-forest" hidden>
+      <div class="scene">
+        <canvas id="fcv" aria-label="Your forest"></canvas>
+        <div class="top"><h1>FOREST</h1><div id="fcount"></div></div>
+        <button class="peek" id="exBtn" type="button">See it after 140 hours</button>
+        <div class="placebar" id="placeBar" hidden><span>Tap the meadow to move your new tree</span><button class="glassbtn" type="button" id="placeDone">Done</button></div>
       </div>
     </section>
 
@@ -198,10 +211,10 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
         <dl class="legend">
           <dt>Grow</dt><dd>A seed sprouts, becomes a sapling, then a tree that keeps growing for the whole session.</dd>
           <dt>Size</dt><dd>Longer sessions make bigger trees. 25 minutes is a small tree, 2 hours is full size.</dd>
-          <dt>Plant</dt><dd>When you finish, the tree is planted in the meadow. Tap the meadow right then to choose its spot.</dd>
+          <dt>Plant</dt><dd>When you finish, the tree is planted in your forest. Open the Forest tab right then and tap the meadow to choose its spot.</dd>
           <dt>Early</dt><dd>If you stop early, whatever has grown is planted. No tree ever dies.</dd>
           <dt>Steady</dt><dd>A tree you never left keeps shedding leaves or petals on the wind.</dd>
-          <dt>Play</dt><dd>Tap a tree to shake it. Tap the grass and Zorro comes. Swipe across the meadow for a gust of wind.</dd>
+          <dt>Play</dt><dd>In the forest, tap a tree to shake it, tap the grass and Zorro comes, swipe for a gust of wind. On the Grow screen, tap the tree to change its kind.</dd>
         </dl>
       </div>
       <h2 class="sec">Session</h2>
@@ -239,7 +252,8 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
     </section>
   </main>
   <nav>
-    <button type="button" data-v="home" aria-pressed="true">Forest</button>
+    <button type="button" data-v="home" aria-pressed="true">Grow</button>
+    <button type="button" data-v="forest" aria-pressed="false">Forest</button>
     <button type="button" data-v="log" aria-pressed="false">Journal</button>
     <button type="button" data-v="set" aria-pressed="false">Settings</button>
   </nav>
@@ -366,13 +380,15 @@ function moonSprite(){
 }
 function Scene(cv,src,opt){
   opt=opt||{};
+  /* mode 'home': one growing tree and nothing else.  mode 'forest': every planted tree, no growing tree */
+  var mode=opt.mode||'forest',HS=mode==='home'?1.3:1;
   var c=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d'),tint={},chips={};
   var glow=radial([[0,'rgba(255,220,150,.95)'],[.2,'rgba(255,180,90,.5)'],[.55,'rgba(255,140,60,.13)'],[1,'rgba(255,120,30,0)']]),
       shade=radial([[0,'rgba(8,30,40,.5)'],[.6,'rgba(8,30,40,.22)'],[1,'rgba(8,30,40,0)']]),
       spark=radial([[0,'rgba(255,255,235,1)'],[.3,'rgba(255,246,190,.6)'],[1,'rgba(255,240,160,0)']]),moon=moonSprite();
   var W=0,H=0,dpr=1,K=1,x0=0,y0=0,dw=0,dh=0,env=envAt(hourNow()),envKey=-1,T=Math.random()*40,last=0,dead=false,seed=1;
   var trees=[],stars=[],flies=[],clouds=[],flocks=[],parts=[],met=null,fly=null,gust=0,heroShake=0,lastStage='';
-  var nextFlock=2,nextMet=5,hopTill=0,dog={x:330,y:1440,dir:1,mode:'sit',until:0,tx:330,ty:1440,tapTill:0};
+  var nextFlock=2,nextMet=5,hopTill=0,dog={x:HERO.x-300,y:HERO.y+12,dir:1,mode:'sit',until:0,tx:0,ty:0,tapTill:0};
   function X(u){return x0+u*K}
   function Y(v){return y0+v*K}
 
@@ -392,6 +408,7 @@ function Scene(cv,src,opt){
   }
   /* ---- where every planted tree stands ---- */
   function layout(d){
+    if(mode==='home'){trees=[];return}
     var list=d.sessions.length>320?d.sessions.slice(d.sessions.length-320):d.sessions,base=d.sessions.length-list.length;
     trees=list.map(function(s,j){
       var i=base+j,R=rng((seed^Math.imul(i+1,2654435761))>>>0),kind=KINDS[(s.k==null?i:s.k)%KINDS.length],x,y;
@@ -442,7 +459,7 @@ function Scene(cv,src,opt){
     var im=ART[n],iw=im.naturalWidth,ih=im.naturalHeight,w=h*iw/ih,t=nA>0?tinted(n):null,pass=t?2:1,p,j;
     c.save();c.translate(cx,by);if(flip){c.scale(-1,1);lean=-lean}
     if(alpha<1)c.globalAlpha=alpha;
-    if(h<110){
+    if(h<110||alpha<1){                     // small, or see-through (slices would show seams)
       c.transform(1,0,-lean/h,1,0,0);c.drawImage(im,-w/2,-h,w,h);
       if(t){c.globalAlpha=Math.min(1,nA)*(alpha<1?alpha:1);c.drawImage(t,-w/2,-h,w,h)}
     }else{
@@ -459,6 +476,12 @@ function Scene(cv,src,opt){
     var ch=leafChips(n);if(!ch)return;
     for(var i=0;i<count&&parts.length<90;i++)parts.push({x:px+(Math.random()-.5)*h*.6,y:py-h*(.45+Math.random()*.45),vx:(Math.random()-.5)*30,vy:10+Math.random()*26,
       r:Math.random()*6.28,vr:(Math.random()-.5)*5,t:0,life:3+Math.random()*3,img:ch[Math.floor(Math.random()*ch.length)],s:persp(py),ph:Math.random()*6.28});
+  }
+  /* the growing tree on the Grow screen: piece and height, kept inside the frame */
+  function heroOf(k,min,g){
+    var st=stage(g),kd=KINDS[k%KINDS.length],n=st.a||kd.a,h=Math.min(700,T0*kd.h*sizeByMin(min)*st.f*HS),im=ART[n];
+    if(ok(n))h=Math.min(h,860*im.naturalHeight/im.naturalWidth);
+    return{a:n,leaf:st.a?'young':kd.a,grown:!st.a,h:h};
   }
   function swayOf(ph,h,wd,soft){return h*((wd-.32)*.05+.013*Math.sin(T*1.7+ph)+.008*Math.sin(T*3.3+ph*2)+gust*.075)*soft}
 
@@ -503,13 +526,13 @@ function Scene(cv,src,opt){
 
     /* ---- the dog decides where to be ---- */
     var want=null;
-    if(A)want={x:HERO.x-285,y:HERO.y+10};
+    if(mode==='home'||A)want={x:HERO.x-300,y:HERO.y+12};
     else if(T<dog.tapTill)want={x:dog.tx,y:dog.ty};
     else if(nt>.6)want={x:HERO.x-290,y:HERO.y+8};
     else{if(T>dog.until){dog.wx=90+Math.random()*760;dog.wy=930+Math.random()*470;dog.until=T+9+Math.random()*10}want={x:dog.wx==null?dog.x:dog.wx,y:dog.wy==null?dog.y:dog.wy}}
     var ddx=want.x-dog.x,ddy=want.y-dog.y,dist=Math.hypot(ddx,ddy);
     if(dist>7){var sp=(T<dog.tapTill||A?230:150)*persp(dog.y)*dt;dog.mode='walk';dog.x+=ddx/dist*Math.min(sp,dist);dog.y+=ddy/dist*Math.min(sp,dist)*.8;if(Math.abs(ddx)>2)dog.dir=ddx>0?1:-1}
-    else{dog.mode=(!A&&nt>.6&&T>=dog.tapTill)?'sleep':'sit';if(A)dog.dir=1}
+    else{dog.mode=(!(A&&!A.done)&&nt>.6&&T>=dog.tapTill)?'sleep':'sit';if(A||mode==='home')dog.dir=1}
     function drawDog(){
       var ps=persp(dog.y),dn=dog.mode==='sit'?'dog_sit':dog.mode==='sleep'?'dog_sleep':(Math.floor(T/.17)%2?'dog_walk1':'dog_walk2'),
         w=(dog.mode==='sit'?236:dog.mode==='sleep'?250:275)*ps*K,im=ART[dn],hop=T<hopTill?-Math.abs(Math.sin((hopTill-T)*9))*18*ps*K:0;
@@ -520,18 +543,21 @@ function Scene(cv,src,opt){
     }
     /* ---- the tree of the running session ---- */
     var hero=null;
-    if(A){var st=stage(A.g),kind=KINDS[A.k%KINDS.length],hh=T0*kind.h*sizeByMin(A.min)*st.f,key=st.a||kind.a;
-      if(lastStage&&lastStage!==key){heroShake=T;burst(HERO.x,HERO.y,hh,st.a?'young':kind.a,10);if(opt.onStage)opt.onStage(key)}
-      lastStage=key;hero={a:key,leaf:st.a?'young':kind.a,h:hh,grown:!st.a,paused:A.paused,away:A.away};
-      if(!A.paused&&Math.random()<dt*(hero.grown?.9:.25))burst(HERO.x,HERO.y,hh,hero.leaf,1);
+    if(mode==='home'&&A){hero=heroOf(A.k,A.min,A.g);hero.paused=A.paused;hero.done=A.done;
+      if(!lastStage&&!A.done&&A.g<.03){var pv0=heroOf(A.k,A.min,1);burst(HERO.x,HERO.y,pv0.h,pv0.leaf,18)}      // planting: the preview scatters, a seed remains
+      if(lastStage&&lastStage!==hero.a&&!A.done){heroShake=T;burst(HERO.x,HERO.y,hero.h,hero.leaf,10)}
+      lastStage=hero.a;
+      if(!A.paused&&!A.done&&Math.random()<dt*(hero.grown?.9:.25))burst(HERO.x,HERO.y,hero.h,hero.leaf,1);
     }else lastStage='';
     function drawHero(){
+      if(mode!=='home')return;
       var x=X(HERO.x),y=Y(HERO.y);
-      if(!hero){                                      // nothing growing: a seed waits, softly lit
-        add(spark,x,y-6*K,150*K,60*K,.35+.2*Math.sin(T*2));if(d.placing==null)tree('sprout',x,y+12*K,92*K,0,nt*.7,false,.95);return}
+      if(!hero){                                      // nothing growing: show the tree this session would grow, at the size it would reach
+        if(d.preview){var pv=heroOf(d.preview.k,d.preview.min,1),pvh=pv.h*K;shadowAt(x,y,pvh*.75,nt);tree(pv.a,x,y+6*K,pvh,swayOf(1.3,pvh,wd,1),nt*.8,false,1)}
+        return}
       var hpx=hero.h*K,pop=Math.max(0,1-(T-heroShake)/.9),lean=swayOf(1.3,hpx,wd,hero.grown?1:1.7)+Math.sin((T-heroShake)*22)*pop*hpx*.03;
       shadowAt(x,y,Math.max(40*K,hpx*(hero.grown?.75:.4)),nt);
-      add(spark,x,y-hpx*.5,hpx*1.5+40,hpx*1.5+40,(hero.paused?.05:.16)+.05*Math.sin(T*2.4));       // the growing tree glows a little
+      add(spark,x,y-hpx*.5,hpx*1.5+40,hpx*1.5+40,(hero.paused||hero.done?.05:.16)+.05*Math.sin(T*2.4));     // the growing tree glows a little
       tree(hero.a,x,y+(hero.grown?6:14)*K,hpx*(1+pop*.06),lean,nt*.8,false,1);
     }
     /* ---- everything standing on the meadow, far to near, so nearer things cover farther ones ---- */
@@ -548,7 +574,8 @@ function Scene(cv,src,opt){
       tree(t.a,sx2,sy2+(t.grown?5:12)*ps*K,hpx2,lean2,nt*.85,t.flip,1);
       if(t.grown&&t.s.steady&&ps>.3&&Math.random()<dt*.07)burst(t.x,t.y,t.h*ps,t.leaf,1);      // a tree you stayed with keeps shedding
     }
-    if(!dogDone)drawDog();if(!heroDone)drawHero();
+    if(!dogDone&&!heroDone){if(dog.y<=HERO.y){drawDog();drawHero()}else{drawHero();drawDog()}}
+    else{if(!dogDone)drawDog();if(!heroDone)drawHero()}
 
     /* loose leaves and petals ride the wind */
     parts=parts.filter(function(p){p.t+=dt;if(p.t>p.life)return false;p.x+=(p.vx+(wd-.2)*70+gust*420)*dt;p.y+=(p.vy+Math.sin(T*3+p.ph)*10)*dt;p.r+=p.vr*dt;
@@ -575,11 +602,14 @@ function Scene(cv,src,opt){
     if(d.placing!=null){if(py>HORIZON+20&&opt.onPlace)opt.onPlace(Math.max(30,Math.min(PW-30,px)),Math.max(FIELD_TOP,Math.min(FIELD_BOT,py)));return}
     var dps=persp(dog.y);
     if(Math.abs(px-dog.x)<130*dps&&py<dog.y+20&&py>dog.y-260*dps){hopTill=T+1.4;if(opt.onDog)opt.onDog();return}
-    if(d.active){var A=d.active,hh=T0*KINDS[A.k%KINDS.length].h*sizeByMin(A.min)*stage(A.g).f;
-      if(Math.abs(px-HERO.x)<Math.max(60,hh*.4)&&py<HERO.y+20&&py>HERO.y-hh-20){heroShake=T;burst(HERO.x,HERO.y,hh,stage(A.g).a?'young':KINDS[A.k%KINDS.length].a,8);return}}
+    if(mode==='home'){                                // the tree itself: shake it while it grows, change its kind while it waits
+      if(Math.abs(px-HERO.x)<240&&py<HERO.y+30&&py>HERO.y-720){
+        if(d.active&&!d.active.done){var hi=heroOf(d.active.k,d.active.min,d.active.g);heroShake=T;burst(HERO.x,HERO.y,hi.h,hi.leaf,8)}
+        else if(!d.active&&opt.onHeroTap)opt.onHeroTap()}
+      return}
     for(i=trees.length-1;i>=0;i--){t=trees[i];var ps=persp(t.y),h=t.h*ps;
       if(Math.abs(px-t.x)<Math.max(26,h*.36)&&py<t.y+14&&py>t.y-h-8){t.shake=T;burst(t.x,t.y,h,t.leaf,t.grown?9:3);if(opt.onTree)opt.onTree(t.s);return}}
-    if(py>HORIZON+30){dog.tx=Math.max(40,Math.min(PW-40,px));dog.ty=Math.max(FIELD_TOP+40,Math.min(1500,py));dog.tapTill=T+14}
+    if(mode==='forest'&&py>HORIZON+30){dog.tx=Math.max(40,Math.min(PW-40,px));dog.ty=Math.max(FIELD_TOP+40,Math.min(1500,py));dog.tapTill=T+14}
   }
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){down=null});
   if(window.ResizeObserver)new ResizeObserver(function(){setup()}).observe(cv);else window.addEventListener('resize',setup);
@@ -594,7 +624,10 @@ function Scene(cv,src,opt){
    Time is always worked out from timestamps, never counted by ticks,
    so a throttled or reloaded page cannot lose or invent minutes.
    ===================================================================== */
-var audio=null,wakeLock=null,brk=null,endArm=0,main=null,placing=null;   // placing: id of the tree being given a spot
+var audio=null,wakeLock=null,brk=null,endArm=0,main=null,forest=null;
+var placing=null;        // id of the tree that may still be moved in the forest
+var lastDone=null;       // the session just finished, kept on the Grow screen until dismissed
+var flyPending=null;     // {id,h}: a finished tree waiting to fly into the forest
 function elapsed(){var A=S.active;if(!A)return 0;return(A.pAt||Date.now())-A.t0-A.paused}
 function chime(){
   if(!S.set.sound)return;
@@ -630,14 +663,14 @@ function finish(natural){
   else title=fmtMin(s.m)+'. Your '+name+' is planted.';
   $('#doneTitle').textContent=title;
   var extra=before<S.set.goal&&todayMin()>=S.set.goal?' Daily goal reached.':'';
-  $('#doneText').textContent=S.sessions.length+(S.sessions.length===1?' tree':' trees')+' in your forest, '+fmtMin(totalMin())+' of focus. Today: '+fmtMin(todayMin())+'.'+extra+' Tap the meadow to move the new tree.';
-  placing=s.id;
+  $('#doneText').textContent=S.sessions.length+(S.sessions.length===1?' tree':' trees')+' in your forest, '+fmtMin(totalMin())+' of focus. Today: '+fmtMin(todayMin())+'.'+extra;
+  placing=s.id;lastDone=s;flyPending={id:s.id,h:T0*KINDS[k%KINDS.length].h*sizeByMin(tm)*stage(g).f};
+  $('#toForest').hidden=false;$('#doneBack').textContent='Stay here';
   var sug=Math.min(20,Math.max(5,Math.round(s.m/5/5)*5)),bc=$('#brkChips');bc.textContent='';
   [5,10,15,20].forEach(function(n){var b=el('button','chip','Break '+n+' min');b.type='button';if(n===sug)b.setAttribute('aria-pressed','true');
-    b.onclick=function(){brk={t0:Date.now(),min:n};$('#brkChips').hidden=true;$('#brkClock').hidden=false;$('#doneBack').textContent='End break';tick()};bc.appendChild(b)});
-  bc.hidden=false;$('#brkClock').hidden=true;$('#doneBack').textContent='Done';
+    b.onclick=function(){brk={t0:Date.now(),min:n};$('#brkChips').hidden=true;$('#brkClock').hidden=false;$('#toForest').hidden=true;$('#doneBack').textContent='End break';tick()};bc.appendChild(b)});
+  bc.hidden=false;$('#brkClock').hidden=true;
   show('done');header();
-  if(main)main.transplant(s.id,T0*KINDS[k%KINDS.length].h*sizeByMin(tm)*stage(g).f);
 }
 function discard(){S.active=null;unwake();save();toast('Discarded. Nothing was recorded.');show()}
 function tick(){
@@ -667,31 +700,32 @@ document.addEventListener('visibilitychange',function(){
    ===================================================================== */
 function show(force){
   var st=force||(S.active?'run':'idle');
-  if(!force&&brk)st='done';
+  if(!force&&(brk||lastDone))st='done';
   $('#idle').hidden=st!=='idle';$('#run').hidden=st!=='run';$('#done').hidden=st!=='done';
   $('#float').hidden=st==='done';
-  $('#exBtn').hidden=S.sessions.length>=3||!!S.active;
   $('#minus').style.visibility=$('#plus').style.visibility=st==='idle'&&S.set.mode==='timer'?'visible':'hidden';
   if(st==='idle')idleUI();
   if(st==='run'){var A=S.active;$('#pause').textContent=A.pAt?'Resume':'Pause';$('#end').textContent=A.mode==='timer'?'End early':'Finish';endArm=0;tick()}
   if(main)main.refresh();
 }
-function tagChip(g){var b=el('button','chip');b.type='button';var d=el('span','dot');d.style.background='hsl('+g.h+',65%,52%)';b.appendChild(d);b.appendChild(document.createTextNode(g.n));return b}
+function tagChip(g){var b=el('button','chip');b.type='button';var d=el('span','dot');d.style.background='hsl('+g.h+',65%,52%)';b.appendChild(d);b.appendChild(el('span','t',g.n));return b}
+/* three pills, each steps to its next value when tapped: kind of tree, subject, timer or stopwatch */
 function idleUI(){
-  var t=S.set.mode==='timer',c=$('#kindChips');
+  var t=S.set.mode==='timer',c=$('#pick'),kd=KINDS[(S.kind||0)%KINDS.length],ti=0,b,im,i;
   $('#clock').textContent=t?fmtClock(S.set.dur*60000):'00:00';
   $('#fsub').textContent=t?'':'Open ended. Stop when your mind asks for a break.';
   $('#minus').style.visibility=$('#plus').style.visibility=t?'visible':'hidden';
   c.textContent='';
-  /* first chip switches between timer and stopwatch */
-  var m=el('button','chip mode',t?'Timer':'Stopwatch');m.type='button';m.setAttribute('aria-label','Mode: '+(t?'timer':'stopwatch')+'. Tap to switch');
-  m.onclick=function(){S.set.mode=t?'watch':'timer';save();idleUI()};c.appendChild(m);
-  KINDS.forEach(function(kd,i){var b=el('button','chip');b.type='button';var im=document.createElement('img');im.src='art/'+kd.a+'.webp';im.alt='';b.appendChild(im);b.appendChild(document.createTextNode(kd.n));
-    b.setAttribute('aria-pressed',(S.kind||0)===i);b.onclick=function(){S.kind=i;save();idleUI()};c.appendChild(b)});
-  c=$('#tagChips');c.textContent='';
-  S.tags.forEach(function(g){var b=tagChip(g);b.setAttribute('aria-pressed',S.tag===g.n);b.onclick=function(){S.tag=g.n;save();idleUI()};c.appendChild(b)});
+  b=el('button','chip');b.type='button';im=document.createElement('img');im.src='art/'+kd.a+'.webp';im.alt='';b.appendChild(im);b.appendChild(el('span','t',kd.n));
+  b.setAttribute('aria-label','Tree: '+kd.n+'. Tap for the next kind');b.onclick=nextKind;c.appendChild(b);
+  for(i=0;i<S.tags.length;i++)if(S.tags[i].n===S.tag)ti=i;
+  b=tagChip(S.tags[ti]);b.setAttribute('aria-label','Subject: '+S.tags[ti].n+'. Tap for the next subject');
+  b.onclick=function(){S.tag=S.tags[(ti+1)%S.tags.length].n;save();idleUI()};c.appendChild(b);
+  b=el('button','chip mode',t?'Timer':'Stopwatch');b.type='button';b.setAttribute('aria-label','Mode: '+(t?'timer':'stopwatch')+'. Tap to switch');
+  b.onclick=function(){S.set.mode=t?'watch':'timer';save();idleUI()};c.appendChild(b);
 }
-function header(){var n=S.sessions.length;$('#stage').textContent=n?n+(n===1?' tree':' trees')+' · '+fmtMin(totalMin()):'Plant your first tree'}
+function nextKind(){if(S.active)return;S.kind=((S.kind||0)+1)%KINDS.length;save();idleUI()}
+function header(){var tm=todayMin(),n=S.sessions.length;$('#stage').textContent=tm?'Today '+fmtMin(tm):'';$('#fcount').textContent=n?n+(n===1?' tree':' trees')+' · '+fmtMin(totalMin()):'No trees yet'}
 $('#minus').onclick=function(){S.set.dur=Math.max(5,S.set.dur-5);save();idleUI()};
 $('#plus').onclick=function(){S.set.dur=Math.min(180,S.set.dur+5);save();idleUI()};
 /* tapping the clock steps through the usual lengths */
@@ -705,14 +739,19 @@ $('#end').onclick=function(){
   setTimeout(function(){if(S.active&&Date.now()-endArm>=3400)$('#end').textContent='End early'},3600);
 };
 $('#discard').onclick=discard;
-$('#doneBack').onclick=function(){brk=null;placing=null;show()};
+$('#doneBack').onclick=function(){brk=null;lastDone=null;show()};
+$('#toForest').onclick=function(){lastDone=null;go('forest')};
 function mainSrc(){
   var A=S.active,a=null;
   if(A){var e=elapsed(),timer=A.mode==='timer';
     /* a stopwatch tree reaches tree form in 20 minutes and then keeps gaining size with the minutes */
     a={g:timer?Math.min(1,e/(A.target*60000)):Math.min(1,e/1200000),k:A.k||0,min:timer?A.target:Math.max(25,e/60000),paused:!!A.pAt,away:A.away}}
-  return{seed:S.seed,sessions:S.sessions,active:a,placing:placing};
+  else if(lastDone)a={g:lastDone.g,k:lastDone.k,min:lastDone.tm,paused:false,done:true};        // the finished tree stays up until dismissed
+  return{seed:S.seed,sessions:S.sessions,active:a,placing:null,
+    preview:a?null:{k:S.kind||0,min:S.set.mode==='timer'?S.set.dur:60}};
 }
+function forestSrc(){return{seed:S.seed,sessions:S.sessions,active:null,placing:placing}}
+function forestUI(){$('#exBtn').hidden=S.sessions.length>=3;$('#placeBar').hidden=placing==null;header()}
 
 /* =====================================================================
    6. JOURNAL
@@ -743,7 +782,7 @@ function journal(){
     if(x.full&&x.steady)a.appendChild(el('span','pill steady','steady'));else if(!x.full)a.appendChild(el('span','pill','young'));
     a.appendChild(el('small',null,fmtWhen(x.t)));li.appendChild(a);li.appendChild(el('span','m',fmtMin(x.m)));
     var b=el('button','x','Remove');b.type='button';
-    b.onclick=function(){if(b.classList.contains('sure')){S.sessions=S.sessions.filter(function(y){return y.id!==x.id});save();journal();header()}
+    b.onclick=function(){if(b.classList.contains('sure')){S.sessions=S.sessions.filter(function(y){return y.id!==x.id});save();journal();header();if(forest)forest.refresh()}
       else{b.classList.add('sure');b.textContent='Sure?';setTimeout(function(){b.classList.remove('sure');b.textContent='Remove'},3000)}};
     li.appendChild(b);h.appendChild(li)});
   var bw=$('#bkWarn'),age=(Date.now()-(S.lastBackup||S.born))/864e5;
@@ -796,7 +835,7 @@ function offerRestore(txt){
   if(!d){box.textContent='That is not a Dhyan backup. Choose a file named dhyan-backup with a date.';return}
   box.appendChild(el('p',null,'Replace what is on this phone with the backup from '+new Date(o.exported).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' ('+d.sessions.length+' trees, '+fmtMin(d.sessions.reduce(function(a,x){return a+x.m},0))+')?'));
   var r=el('div','row'),y=el('button','primary','Replace'),n=el('button','ghost','Cancel');y.type=n.type='button';
-  y.onclick=function(){d.active=null;d.lastBackup=Date.now();S=d;save();box.hidden=true;settings();header();show();toast('Backup restored.')};
+  y.onclick=function(){d.active=null;d.lastBackup=Date.now();S=d;placing=lastDone=flyPending=null;save();box.hidden=true;settings();header();show();if(forest)forest.refresh();toast('Backup restored.')};
   n.onclick=function(){box.hidden=true};r.appendChild(y);r.appendChild(n);box.appendChild(r);
 }
 $('#bkFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){offerRestore(String(rd.result))};rd.readAsText(f);this.value=''};
@@ -817,22 +856,35 @@ $('#exClose').onclick=function(){$('#ex').hidden=true;if(exScene){exScene.stop()
 /* =====================================================================
    10. NAVIGATION, INSTALL, BOOT
    ===================================================================== */
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
-  var v=b.dataset.v;
-  document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
-  ['home','log','set'].forEach(function(n){$('#v-'+n).hidden=n!==v});
-  if(v==='log')journal();if(v==='set')settings();if(v==='home')show();
-}});
+var view='home';
+function go(v){
+  if(view==='forest'&&v!=='forest')placing=null;          // a new tree can be moved only while you stay in the forest
+  view=v;
+  document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.v===v)});
+  ['home','forest','log','set'].forEach(function(n){$('#v-'+n).hidden=n!==v});
+  if(v==='log')journal();
+  if(v==='set')settings();
+  if(v==='home')show();
+  if(v==='forest'){
+    if(!forest)forest=Scene($('#fcv'),forestSrc,{mode:'forest',
+      onTree:function(s){var i=S.sessions.indexOf(s);toast(kindName(s,i)+' · '+s.tag+' · '+fmtMin(s.m)+' · '+fmtWhen(s.t)+(s.full&&s.steady?' · steady':s.full?'':' · young'))},
+      onPlace:function(px,py){S.sessions.forEach(function(x){if(x.id===placing){x.px=Math.round(px);x.py=Math.round(py)}});save();forest.refresh()}});
+    else forest.refresh();
+    if(flyPending){forest.transplant(flyPending.id,flyPending.h);flyPending=null}
+    forestUI();
+  }
+}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
+$('#placeDone').onclick=function(){placing=null;forestUI()};
 var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('#install').hidden=false});
 $('#install').onclick=function(){if(deferred){deferred.prompt();deferred=null;$('#install').hidden=true}};
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 if(S.active&&S.active.hid)checkAway();
 header();show();
-main=Scene($('#cv'),mainSrc,{
+main=Scene($('#cv'),mainSrc,{mode:'home',
   onEnv:function(env){document.documentElement.setAttribute('data-sky',env.night>.5?'night':'day')},
   onLayout:function(g){$('#float').style.top=g.clockY+'px'},
-  onTree:function(s){var i=S.sessions.indexOf(s);toast(kindName(s,i)+' · '+s.tag+' · '+fmtMin(s.m)+' · '+fmtWhen(s.t)+(s.full&&s.steady?' · steady':s.full?'':' · young'))},
-  onPlace:function(px,py){S.sessions.forEach(function(x){if(x.id===placing){x.px=Math.round(px);x.py=Math.round(py)}});save();main.refresh()}
+  onHeroTap:nextKind
 });
 setInterval(tick,500);
 })();

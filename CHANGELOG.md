@@ -2,6 +2,19 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 3.1.0 (2026-11-30)
+
+Declutter. One thing per screen.
+
+### Changed
+- The Grow screen now shows only the tree, the time and one button, on the empty meadow. The planted trees moved to their own Forest tab.
+- Before a session the Grow screen shows the tree you are about to grow, at the size the chosen length will give. Tap it to change its kind.
+- Two rows of chips became three pills (tree, subject, mode). Each steps to its next value when tapped.
+- The growing tree is 30% larger.
+- After a session, "See it in your forest" opens the Forest tab, the tree flies in, and it can be moved until you leave the tab.
+- The dog stays beside the tree on the Grow screen and wanders only in the forest.
+- Four tabs: Grow, Forest, Journal, Settings.
+
 ## 3.0.0 (2026-11-30)
 
 Back to trees, with the loop that makes a focus app work: grow one thing, plant it, watch the forest fill.
