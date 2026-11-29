@@ -1,4 +1,4 @@
-# Akshay Focus Tree
+# Dhyan Focus Tree
 
 A focus timer that grows one living tree. Every session adds a branch. Nothing dies.
 

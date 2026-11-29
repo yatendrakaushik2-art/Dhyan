@@ -1,5 +1,5 @@
-// Akshay offline cache: serve from cache at once, refresh in the background.
-const CACHE = 'akshay-v1';
+// Dhyan offline cache: serve from cache at once, refresh in the background.
+const CACHE = 'dhyan-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

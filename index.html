@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14342b">
-<title>Akshay Focus Tree</title>
+<title>Dhyan Focus Tree</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -120,7 +120,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
 <body>
 <div id="app">
   <header>
-    <h1>Akshay</h1>
+    <h1>Dhyan</h1>
     <div id="stage"></div>
   </header>
   <main>
@@ -236,7 +236,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
 <script>
 (function(){'use strict';
 var $=function(s){return document.querySelector(s)};
-var KEY='akshay.v1', HUES=[140,95,170,62,120,188,78,155], memOnly=false;
+var KEY='dhyan.v1', HUES=[140,95,170,62,120,188,78,155], memOnly=false;
 
 /* ---------- state ---------- */
 function fresh(){return {v:1,seed:(Math.random()*4294967296)>>>0,born:Date.now(),sessions:[],
@@ -247,7 +247,7 @@ function adopt(o){var f=fresh();if(!o||!Array.isArray(o.sessions))return null;
   if(!Array.isArray(s.tags)||!s.tags.length)s.tags=fresh().tags;
   s.sessions=s.sessions.filter(function(x){return x&&typeof x.m==='number'&&typeof x.t==='number'});
   return s;}
-function load(){try{var r=localStorage.getItem(KEY);if(r)return adopt(JSON.parse(r));localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');}catch(e){memOnly=true}return null}
+function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('akshay.v1');if(r)return adopt(JSON.parse(r));localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');}catch(e){memOnly=true}return null}
 var S=load()||fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
 
@@ -384,7 +384,7 @@ function finish(natural){
   var full=A.mode==='timer'?natural:m>=10,steady=!A.away;
   var s={id:Date.now().toString(36),t:A.t0,m:Math.round(m*10)/10,tag:A.tag,h:tagHue(A.tag),full:full,steady:steady};
   S.sessions.push(s);save();
-  if(natural){chime();try{if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification('Akshay',{body:'Session complete. Your branch has grown.',icon:'icon-192.png'})}).catch(function(){})}catch(e){}}
+  if(natural){chime();try{if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification('Dhyan',{body:'Session complete. Your branch has grown.',icon:'icon-192.png'})}).catch(function(){})}catch(e){}}
   var title,bloom=full&&steady&&S.set.bloom!==false;
   if(!full&&A.mode==='timer')title=fmtMin(s.m)+' of '+A.target+' kept. The branch is shorter, and it stays.';
   else if(bloom)title=fmtMin(s.m)+' added. This branch bloomed.';
@@ -489,7 +489,7 @@ function settings(){
     b.onclick=function(){if(S.tags.length<2){toast('Keep at least one subject.');return}
       if(b.dataset.sure){S.tags=S.tags.filter(function(y){return y.n!==g.n});if(S.tag===g.n)S.tag=S.tags[0].n;save();settings()}
       else{b.dataset.sure='1';b.lastChild.textContent='Remove '+g.n+'?';setTimeout(function(){settings()},3000)}};t.appendChild(b)});
-  $('#bkInfo').textContent=(S.lastBackup?'Last backup: '+new Date(S.lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'. ':'No backup saved yet. ')+'Save the file to Google Drive, in App Backups, Akshay.';
+  $('#bkInfo').textContent=(S.lastBackup?'Last backup: '+new Date(S.lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'. ':'No backup saved yet. ')+'Save the file to Google Drive, in App Backups, Dhyan.';
   $('#memWarn').hidden=!memOnly;
 }
 $('#goal').onchange=function(){var v=parseInt(this.value,10);if(v>=15&&v<=960){S.set.goal=v;save()}else this.value=S.set.goal};
@@ -503,13 +503,13 @@ $('#addTag').onsubmit=function(e){e.preventDefault();var n=$('#newTag').value.tr
   S.tags.push({n:n,h:h});$('#newTag').value='';save();settings()};
 
 /* ---------- backup ---------- */
-function backupText(){var d=JSON.parse(JSON.stringify(S));d.active=null;return JSON.stringify({app:'akshay',version:1,exported:new Date().toISOString(),data:d})}
+function backupText(){var d=JSON.parse(JSON.stringify(S));d.active=null;return JSON.stringify({app:'dhyan',version:1,exported:new Date().toISOString(),data:d})}
 function markBackup(){S.lastBackup=Date.now();save();settings()}
-$('#bkSave').onclick=function(){try{var blob=new Blob([backupText()],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='akshay-backup-'+dayKey(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);markBackup();toast('Backup saved to your Downloads. Move it to Drive, App Backups, Akshay.')}catch(e){toast('Could not save a file here. Use Backup as text instead.')}};
+$('#bkSave').onclick=function(){try{var blob=new Blob([backupText()],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='dhyan-backup-'+dayKey(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);markBackup();toast('Backup saved to your Downloads. Move it to Drive, App Backups, Dhyan.')}catch(e){toast('Could not save a file here. Use Backup as text instead.')}};
 $('#bkCopy').onclick=function(){var t=backupText();try{navigator.clipboard.writeText(t).then(function(){markBackup();toast('Backup text copied.')}).catch(function(){$('#bkText').value=t;toast('Copy blocked. The text is in the box, select and copy it.')})}catch(e){$('#bkText').value=t}};
 function offerRestore(txt){var box=$('#bkConfirm');box.textContent='';var o;try{o=JSON.parse(txt)}catch(e){o=null}
-  var d=o&&o.app==='akshay'?adopt(o.data):null;box.hidden=false;
-  if(!d){box.textContent='That is not an Akshay backup. Choose a file named akshay-backup with a date.';return}
+  var d=o&&(o.app==='dhyan'||o.app==='akshay')?adopt(o.data):null;box.hidden=false;
+  if(!d){box.textContent='That is not an Dhyan backup. Choose a file named dhyan-backup with a date.';return}
   box.appendChild(el('p',null,'Replace the tree on this phone with the backup from '+new Date(o.exported).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' ('+d.sessions.length+' branches, '+fmtMin(d.sessions.reduce(function(a,x){return a+x.m},0))+')?'));
   var r=el('div','row'),y=el('button','primary','Replace'),n=el('button','ghost','Cancel');y.type=n.type='button';
   y.onclick=function(){d.active=null;d.lastBackup=Date.now();S=d;save();box.hidden=true;settings();header();show();rebuild();toast('Backup restored.')};
