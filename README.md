@@ -68,6 +68,9 @@ Time is always derived from timestamps (`Date.now() - t0 - paused`), never from 
 
 ```
 index.html            The whole app: markup, styles and script in one file
+art/                  Paintings and cut-out pieces (WebP). See docs/ART.md
+docs/ART.md           What each art file is, where it is placed, how it was made
+tools/cut_art.py      Turns the original artwork into the files in art/
 sw.js                 Service worker: offline cache and install support
 manifest.webmanifest  PWA manifest (name, colours, icons)
 icon-192.png          App icon
@@ -76,7 +79,7 @@ README.md             This file
 CHANGELOG.md          Release history
 ```
 
-There is no build step and no dependency to install. The only outside request is Google Fonts, and the app falls back to system fonts when offline.
+There is no build step and no dependency to install. `tools/cut_art.py` is only needed when the artwork changes. The only outside request is Google Fonts, and the app falls back to system fonts when offline.
 
 ## Architecture
 
@@ -103,14 +106,28 @@ There is no build step and no dependency to install. The only outside request is
 { seed, sessions, active, goal, hues }
 ```
 
+The artwork is painted, not drawn by code. Three paintings show the same empty ghat at morning, evening and night. Lamps, flame, marigold ring, boat, lotus, lantern and dog are separate cut-out pieces.
+
 Rendering is split in two for speed:
 
-- **Static layer** (`paintStatic`): sky gradient, sun or moon, far bank, water, steps. Painted to an offscreen canvas at most once a minute.
+- **Static layer** (`paintStatic`): the two paintings for the current hour, cross-faded (`envAt` decides which and how much). Painted to an offscreen canvas at most once a minute.
 - **Dynamic layer** (`frame`): everything that moves. Runs at about 30 frames per second, stops when the tab is hidden, and drops to 2 frames per second when the system asks for reduced motion.
 
-All light is one pre-rendered radial sprite (`glowSprite`) drawn with additive blending. That is what keeps hundreds of lamps cheap.
+How the movement is done:
 
-Everything random in the scene comes from `rng(seed)`. The seed is created once per device, so each person gets their own skyline, stars and lamp positions, and they never shuffle between visits.
+| Effect | Technique |
+| --- | --- |
+| Water | The river part of the static layer is redrawn as 26 thin strips, each sliding sideways on its own sine wave |
+| Flames | One flame piece per lamp, scaled and tilted by flicker and wind, plus additive glow |
+| Light | One pre-rendered radial sprite (`glowSprite`) drawn with additive blending. Cheap enough for hundreds of lamps |
+| Night | Stars, moon, shooting stars and fireflies are drawn by code. Pieces get a moonlit copy (`tinted`) blended in by the night amount |
+| Flags | Triangles on a rope between the painted poles, pushed by the wind value |
+| Dog | Four painted poses: sit, sleep and a two-frame walk, flipped for direction |
+| Marigolds | The ring piece is revealed through a growing pie-shaped clip while a session runs |
+
+All positions are written in pixels of the original paintings (941 x 1672) and converted with `X()` and `Y()`. The painting covers the width of the screen and is anchored to the bottom, so a shorter screen shows less sky, never fewer steps.
+
+Everything random in the scene comes from `rng(seed)`. The seed is created once per device, so stars and lamp positions never shuffle between visits.
 
 ### Placement of lamps (`layout`)
 
@@ -156,7 +173,7 @@ Backup files belong in Google Drive under `App Backups/Dhyan`.
 
 Open `index.html` in a browser. That is enough for everything except install and offline, which need HTTPS (GitHub Pages provides it).
 
-Development hook: add `#h=<hour>` to the URL to force the time of day without changing the device clock.
+Development hook: add `#h=<hour>` to the URL (the art needs a local web server or GitHub Pages only if the browser blocks `file:` images; Chrome does not) to force the time of day without changing the device clock.
 
 ```
 index.html#h=9      morning
@@ -177,6 +194,7 @@ Installed copies pick up a new release the next time they are opened with a conn
 
 ## Design decisions
 
+- **Painted art, coded motion.** Code-drawn shapes looked flat. Paintings give the look, code gives the life.
 - **One file, no build.** The app is small and personal. One file can be read top to bottom and deployed by copying it.
 - **No punishment.** Focus apps that destroy progress on a slip create guilt and get abandoned. Here a slip only withholds a reward.
 - **No streak counter.** The journal reports "lamps lit on N of the last 30 days" instead of a streak that can break.

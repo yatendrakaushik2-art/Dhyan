@@ -2,6 +2,24 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 2.1.0 (2026-11-30)
+
+Painted artwork.
+
+### Added
+- Three gouache paintings of the ghat (morning, evening, night), cross-faded by the real clock.
+- Painted pieces: clay lamp, brass bowl lamp, tall lamp, flame, marigold ring, floating lamp, sky lantern, rowing boat, lotus, and the dog in four poses.
+- Water that moves: the painted river slides in thin strips.
+- Drifting lotus flowers. Marigold ring that fills in as a session runs.
+- `docs/ART.md` and `tools/cut_art.py`.
+
+### Changed
+- The control sheet is shorter so the scene gets more room. Tap the clock to step through 25, 45, 60, 90 and 120 minutes.
+- Service worker caches the art. Cache bumped to v3.
+
+### Removed
+- All code-drawn scenery (sky gradient, skyline, steps, lamps, dog, boat, clouds, reeds).
+
 ## 2.0.0 (2026-11-30)
 
 Complete redesign. The tree is gone.
