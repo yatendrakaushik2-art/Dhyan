@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14342b">
+<title>Akshay Focus Tree</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the living tree owns the top of the screen, one calm control sheet sits under it.
+   The whole app follows the real clock: day palette by day, night palette by night. */
+:root{
+  --bg:#eaf0e6; --panel:#f6f9f2; --ink:#16282a; --muted:#5a6d69; --line:#d3dccf;
+  --accent:#226a50; --accent-ink:#ffffff; --bloom:#d4466c; --chip:#e1e9db;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+:root[data-sky="night"]{
+  --bg:#0c1820; --panel:#13242d; --ink:#e4eeea; --muted:#8ea4a2; --line:#24404a;
+  --accent:#5cba91; --accent-ink:#08201a; --bloom:#f2809d; --chip:#1a313b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 18px 6px}
+header h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.02em;margin:0}
+#stage{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:1;min-height:0;overflow-y:auto;padding:0 16px 16px}
+#v-tree{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+.scene{position:relative;flex:1;min-height:200px;border-radius:22px;overflow:hidden;background:var(--chip)}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.linkbtn{background:none;border:0;padding:6px 2px;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#exBtn{position:absolute;left:12px;bottom:8px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 14px 16px;margin-top:10px;display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:10px;padding:8px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.clockrow{display:flex;align-items:center;justify-content:center;gap:14px}
+.clock{font-family:var(--display);font-weight:600;font-size:56px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:center}
+.clock.big{font-size:68px}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:24px;line-height:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50% 0 50% 50%;transform:rotate(45deg);flex:none}
+.primary{border:0;background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:14px;font-family:var(--display);font-weight:600;font-size:18px}
+.ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:12px;font-weight:600}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.sub{font-size:14px;color:var(--muted);text-align:center;margin:0}
+.sub b{color:var(--bloom);font-weight:600}
+.done h2{font-family:var(--display);font-size:24px;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.done p{margin:0;color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--panel)}
+nav button{border:0;background:none;padding:12px 4px 14px;font-weight:600;font-size:14px;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
+nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
+h2.sec{font-family:var(--display);font-size:17px;font-weight:600;margin:20px 0 8px;letter-spacing:-.01em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.today{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.today strong{font-family:var(--display);font-size:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.trio div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.trio b{display:block;font-family:var(--display);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.trio span{font-size:12px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:140px}
+.week .d{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.week .d i{display:block;width:100%;border-radius:7px 7px 3px 3px;background:var(--line);min-height:3px}
+.week .d.hit i{background:var(--accent)}
+.week .d.now{color:var(--ink);font-weight:600}
+.tagrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.tagrow .bar{margin:0;height:8px}
+.tagrow span:last-child{font-variant-numeric:tabular-nums;color:var(--muted)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist li:last-child{border-bottom:0}
+.hist small{display:block;color:var(--muted);font-size:12px}
+.hist .m{font-variant-numeric:tabular-nums;font-weight:600}
+.pill{font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;margin-left:6px;border:1px solid var(--line);color:var(--muted)}
+.pill.bloom{border-color:var(--bloom);color:var(--bloom)}
+.x{border:1px solid var(--line);background:none;border-radius:10px;padding:5px 9px;font-size:12px;color:var(--muted)}
+.x.sure{border-color:var(--bloom);color:var(--bloom)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.setrow input[type=number]{width:84px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:right}
+.sw{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s;cursor:pointer;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--panel);transition:transform .15s}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{transform:translateX(18px)}
+.addtag{display:flex;gap:8px;margin-top:10px}
+.addtag input,textarea{flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.warn{border:1px solid var(--bloom);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:14px;font-size:14px;max-width:min(88vw,440px);text-align:center;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#ex{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;padding:14px;gap:10px}
+#ex .scene{flex:1}
+#ex .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ex .top b{font-family:var(--display);font-size:17px}
+@media (max-height:640px){.clock{font-size:44px}.clock.big{font-size:54px}.panel{gap:9px;padding:11px 12px 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Akshay</h1>
+    <div id="stage"></div>
+  </header>
+  <main>
+    <section class="view" id="v-tree">
+      <div class="scene">
+        <canvas id="cv" aria-label="Your focus tree"></canvas>
+        <button class="linkbtn" id="exBtn" type="button">See an example at 135 hours</button>
+      </div>
+
+      <div class="panel" id="idle">
+        <div class="seg" role="group" aria-label="Mode">
+          <button type="button" id="mTimer">Timer</button>
+          <button type="button" id="mWatch">Stopwatch</button>
+        </div>
+        <div class="clockrow" id="durRow">
+          <button class="step" type="button" id="minus" aria-label="5 minutes less">&minus;</button>
+          <div class="clock" id="durClock">45:00</div>
+          <button class="step" type="button" id="plus" aria-label="5 minutes more">+</button>
+        </div>
+        <div class="chips" id="presets" aria-label="Quick lengths"></div>
+        <p class="sub" id="watchHint" hidden>Open ended. Stop when your mind asks for a break.</p>
+        <div class="chips" id="tagChips" aria-label="Subject"></div>
+        <button class="primary" type="button" id="start">Grow a branch</button>
+      </div>
+
+      <div class="panel" id="run" hidden>
+        <div class="clock big" id="runClock">00:00</div>
+        <p class="sub" id="runSub"></p>
+        <div class="row">
+          <button class="ghost" type="button" id="pause">Pause</button>
+          <button class="ghost" type="button" id="end">End early</button>
+        </div>
+        <button class="linkbtn" type="button" id="discard">Started by mistake? Discard it</button>
+      </div>
+
+      <div class="panel done" id="done" hidden>
+        <h2 id="doneTitle"></h2>
+        <p id="doneText"></p>
+        <div class="clock" id="brkClock" hidden>05:00</div>
+        <div class="chips" id="brkChips"></div>
+        <button class="primary" type="button" id="doneBack">Back to the tree</button>
+      </div>
+    </section>
+
+    <section class="view" id="v-log" hidden>
+      <div id="bkWarn" class="warn" hidden></div>
+      <h2 class="sec">Today</h2>
+      <div class="card">
+        <div class="today"><strong id="tdMin">0 min</strong><span id="tdGoal" class="note"></span></div>
+        <div class="bar"><i id="tdBar" style="width:0"></i></div>
+      </div>
+      <div class="trio">
+        <div><b id="stHours">0 h</b><span>in the tree</span></div>
+        <div><b id="stBranches">0</b><span>branches</span></div>
+        <div><b id="stBlooms">0</b><span>blooms</span></div>
+      </div>
+      <h2 class="sec">Last 7 days</h2>
+      <div class="card"><div class="week" id="week"></div><p class="note" id="grown"></p></div>
+      <h2 class="sec">By subject, last 7 days</h2>
+      <div class="card" id="byTag"></div>
+      <h2 class="sec">Branches</h2>
+      <div class="card"><ul class="hist" id="hist"></ul></div>
+    </section>
+
+    <section class="view" id="v-set" hidden>
+      <h2 class="sec">Session</h2>
+      <div class="card">
+        <div class="setrow"><label for="goal">Daily goal<p>Minutes of focus you want in a day.</p></label><input id="goal" type="number" min="15" max="960" step="15" inputmode="numeric"></div>
+        <div class="setrow"><label for="oBloom">Bloom rule<p>Stay in the app and the branch blooms. Leave for more than 20 seconds and it grows without a bloom. Nothing ever dies.</p></label><input class="sw" id="oBloom" type="checkbox"></div>
+        <div class="setrow"><label for="oAwake">Keep screen on<p>So a locked screen is not counted as leaving.</p></label><input class="sw" id="oAwake" type="checkbox"></div>
+        <div class="setrow"><label for="oSound">End chime<p>A soft sound and a short buzz when time is up.</p></label><input class="sw" id="oSound" type="checkbox"></div>
+      </div>
+      <h2 class="sec">Subjects</h2>
+      <div class="card">
+        <div class="chips" id="tagEdit" style="flex-wrap:wrap;overflow:visible"></div>
+        <form class="addtag" id="addTag"><input id="newTag" maxlength="18" placeholder="New subject" aria-label="New subject"><button class="ghost" style="flex:none" type="submit">Add</button></form>
+        <p class="note">Each subject gets its own leaf colour. Tap a subject to remove it.</p>
+      </div>
+      <h2 class="sec">Backup</h2>
+      <div class="card stack">
+        <p class="note" style="margin:0" id="bkInfo"></p>
+        <button class="primary" type="button" id="bkSave">Save backup file</button>
+        <label class="ghost" style="text-align:center" for="bkFile">Restore from a backup file</label>
+        <input id="bkFile" type="file" accept=".json,application/json" hidden>
+        <div id="bkConfirm" class="warn" hidden></div>
+        <details><summary class="note" style="cursor:pointer">Backup as text</summary>
+          <button class="ghost" type="button" id="bkCopy" style="width:100%;margin-top:8px">Copy backup text</button>
+          <textarea id="bkText" placeholder="Paste backup text here to restore" aria-label="Backup text"></textarea>
+          <button class="ghost" type="button" id="bkPaste" style="width:100%;margin-top:8px">Restore from pasted text</button>
+        </details>
+      </div>
+      <h2 class="sec">App</h2>
+      <div class="card stack">
+        <button class="ghost" type="button" id="install" hidden>Install on this phone</button>
+        <p class="note" style="margin:0">No ads. No account. No tracking. Everything is saved on this phone only.</p>
+        <p class="note" id="memWarn" hidden>This browser is not letting the app save data. Open the installed app or a normal browser tab.</p>
+      </div>
+    </section>
+  </main>
+  <nav>
+    <button type="button" data-v="tree" aria-pressed="true">Tree</button>
+    <button type="button" data-v="log" aria-pressed="false">Journal</button>
+    <button type="button" data-v="set" aria-pressed="false">Settings</button>
+  </nav>
+</div>
+<div id="ex" hidden>
+  <div class="top"><b>Example tree, about 135 hours</b><button class="ghost" type="button" id="exClose">Close</button></div>
+  <div class="scene"><canvas id="exCv"></canvas></div>
+  <p class="note" style="margin:0">Yours will have its own shape. No two trees are the same.</p>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){'use strict';
+var $=function(s){return document.querySelector(s)};
+var KEY='akshay.v1', HUES=[140,95,170,62,120,188,78,155], memOnly=false;
+
+/* ---------- state ---------- */
+function fresh(){return {v:1,seed:(Math.random()*4294967296)>>>0,born:Date.now(),sessions:[],
+  tags:[{n:'Study',h:140},{n:'Revision',h:95},{n:'MCQs',h:170},{n:'Reading',h:62}],tag:'Study',
+  set:{goal:240,bloom:true,sound:true,awake:true,dur:45,mode:'timer'},active:null,lastBackup:0};}
+function adopt(o){var f=fresh();if(!o||!Array.isArray(o.sessions))return null;
+  var s=Object.assign(f,o);s.set=Object.assign(fresh().set,o.set||{});
+  if(!Array.isArray(s.tags)||!s.tags.length)s.tags=fresh().tags;
+  s.sessions=s.sessions.filter(function(x){return x&&typeof x.m==='number'&&typeof x.t==='number'});
+  return s;}
+function load(){try{var r=localStorage.getItem(KEY);if(r)return adopt(JSON.parse(r));localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');}catch(e){memOnly=true}return null}
+var S=load()||fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
+
+/* ---------- helpers ---------- */
+function rng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function pad(n){return(n<10?'0':'')+n}
+function dayKey(ts){var d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function fmtMin(m){m=Math.round(m);if(m<60)return m+' min';var h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' m':'')}
+function fmtClock(ms){var s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+pad(m):pad(m))+':'+pad(x)}
+function totalMin(){return S.sessions.reduce(function(a,x){return a+x.m},0)}
+function tagHue(n){for(var i=0;i<S.tags.length;i++)if(S.tags[i].n===n)return S.tags[i].h;return 140}
+function stageName(h){return h<1?'Seedling':h<5?'Sapling':h<20?'Young tree':h<60?'Grown tree':h<150?'Old tree':'Ancient tree'}
+var toastT;function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4200)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+/* ---------- tree layout ---------- */
+function bez(a,c,b,t){var u=1-t;return{x:u*u*a.x+2*u*t*c.x+t*t*b.x,y:u*u*a.y+2*u*t*c.y+t*t*b.y}}
+function bezAng(a,c,b,t){return Math.atan2(2*(1-t)*(c.y-a.y)+2*t*(b.y-c.y),2*(1-t)*(c.x-a.x)+2*t*(b.x-c.x))}
+function layout(list,seed){
+  var total=list.reduce(function(s,x){return s+x.m},0),g=Math.log2(1+total/60),R=rng(seed);
+  var H=44+58*g,W=4+4.6*g,lean=(R()-.5)*.3,k=1+.13*g;
+  var trunk={a:{x:0,y:0},c:{x:lean*H*.6,y:H*.55},b:{x:lean*H*.35,y:H},w0:W,w1:Math.max(1.6,W*.3),d:0,leaves:[],blooms:[]};
+  var B=[trunk];
+  if(!list.length){trunk.leaves.push({x:trunk.b.x-6,y:H+1,t:1,rot:.5,sz:6,h:120,l:42},{x:trunk.b.x+6,y:H+3,t:1,rot:2.6,sz:6.5,h:128,l:38});}
+  list.forEach(function(s,i){
+    var r=rng((seed^Math.imul(i+1,2654435761))>>>0),p=trunk,t;
+    if(i<4||r()<.22){t=.45+r()*.55}
+    else{for(var n=0;n<6;n++){var q=B[1+Math.floor(r()*(B.length-1))];if(q&&q.d<3){p=q;break}}
+      t=p===trunk?.5+r()*.5:.35+r()*.6}
+    var a=bez(p.a,p.c,p.b,t),th=bezAng(p.a,p.c,p.b,t);
+    var side=p===trunk?(i%2?1:-1):(r()<.5?1:-1);
+    var ang=th+side*(.5+r()*.6);ang+=(Math.PI/2-ang)*.18;
+    var d=p.d+1,len=(36+46*Math.sqrt(Math.min(s.m,180)/60))*Math.pow(.78,d-1)*k;
+    var b={x:a.x+Math.cos(ang)*len,y:a.y+Math.sin(ang)*len};
+    var bend=(r()-.5)*.4*len;
+    var c={x:(a.x+b.x)/2-Math.sin(ang)*bend,y:(a.y+b.y)/2+Math.cos(ang)*bend+len*.08};
+    var pw=p.w0+(p.w1-p.w0)*t;
+    var br={a:a,c:c,b:b,w0:Math.max(1.4,Math.min(pw*.5,len*.09)),w1:.9,d:d,leaves:[],blooms:[]};
+    var hue=s.h||140,n2=Math.round(Math.min(22,Math.max(3,s.m/3))*(s.full?1:.55)),rad=(9+Math.min(s.m,120)*.16)*k,sq=Math.sqrt(k);
+    for(var j=0;j<n2;j++){var tt=.4+r()*.6,p0=bez(a,c,b,tt),an=r()*6.283,rr=Math.sqrt(r())*rad*(.35+.65*tt);
+      br.leaves.push({x:p0.x+Math.cos(an)*rr,y:p0.y+Math.sin(an)*rr,t:tt,rot:r()*3.14,sz:(3.2+r()*2.6)*sq,h:hue+(r()-.5)*18,l:30+r()*20});}
+    br.leaves.sort(function(x,y){return x.t-y.t});
+    if(s.full&&s.steady){var nb=Math.min(4,1+Math.floor(s.m/30));for(var q2=0;q2<nb;q2++){var an2=r()*6.283,r2=Math.sqrt(r())*rad*.6;br.blooms.push({x:b.x+Math.cos(an2)*r2,y:b.y+Math.sin(an2)*r2,sz:(2.8+r()*1.4)*sq})}}
+    B.push(br);
+  });
+  var x0=-W-8,x1=W+8,y1=H+12;
+  B.forEach(function(br){[br.a,br.c,br.b].forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)});
+    br.leaves.forEach(function(l){x0=Math.min(x0,l.x-l.sz);x1=Math.max(x1,l.x+l.sz);y1=Math.max(y1,l.y+l.sz)})});
+  return{B:B,x0:x0,x1:x1,y1:y1};
+}
+
+/* ---------- drawing ---------- */
+function skyAt(h){
+  if(h>=6.5&&h<16.5)return{top:'#7fbcd8',bot:'#dcefe4',ground:'#2f5d43',bark:'#4b3a2c',night:false};
+  if(h>=4.5&&h<6.5)return{top:'#34447a',bot:'#f0b28a',ground:'#2a4a3b',bark:'#43342a',night:false};
+  if(h>=16.5&&h<19)return{top:'#3e4c85',bot:'#f2a56c',ground:'#284638',bark:'#43342a',night:false};
+  return{top:'#081229',bot:'#22335c',ground:'#12281f',bark:'#3a2e26',night:true};
+}
+function hourNow(){var d=new Date();return d.getHours()+d.getMinutes()/60}
+function fitOf(L,w,h){var gy=h-30,bw=L.x1-L.x0,sc=Math.min((w-36)/bw,(gy-26)/L.y1,2.4);
+  return{sc:sc,ox:w/2-(L.x0+L.x1)/2*sc,oy:gy}}
+function strokeBranch(ctx,br,p,col){ctx.strokeStyle=col;ctx.lineCap='round';var N=12,prev=br.a;
+  for(var i=1;i<=N;i++){var t=i/N*p,q=bez(br.a,br.c,br.b,t);ctx.lineWidth=br.w0+(br.w1-br.w0)*t;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(q.x,q.y);ctx.stroke();prev=q}}
+function drawLeaves(ctx,br,p,night){var ls=br.leaves;for(var i=0;i<ls.length;i++){var l=ls[i];if(l.t>p)break;
+  ctx.fillStyle='hsl('+l.h+','+(night?34:50)+'%,'+(night?l.l*.62:l.l)+'%)';ctx.beginPath();ctx.ellipse(l.x,l.y,l.sz,l.sz*.52,l.rot,0,6.283);ctx.fill()}}
+function drawBlooms(ctx,br,night){br.blooms.forEach(function(f){ctx.fillStyle=night?'#e58aa3':'#ee6f93';
+  for(var i=0;i<5;i++){var a=i*1.2566;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*f.sz*.62,f.y+Math.sin(a)*f.sz*.62,f.sz*.52,0,6.283);ctx.fill()}
+  ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(f.x,f.y,f.sz*.4,0,6.283);ctx.fill()})}
+function treeXf(ctx,fit,dpr){ctx.setTransform(dpr*fit.sc,0,0,-dpr*fit.sc,dpr*fit.ox,dpr*fit.oy)}
+function scene(ctx,w,h,dpr,L,fit,sky,skip,seed){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var gr=ctx.createLinearGradient(0,0,0,h);gr.addColorStop(0,sky.top);gr.addColorStop(1,sky.bot);ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
+  if(sky.night){var r=rng(seed+99);ctx.fillStyle='#fff';for(var i=0;i<70;i++){ctx.globalAlpha=.25+r()*.6;ctx.beginPath();ctx.arc(r()*w,r()*h*.8,.5+r()*1.1,0,6.283);ctx.fill()}
+    ctx.globalAlpha=.92;ctx.fillStyle='#f3efd9';ctx.beginPath();ctx.arc(w-52,50,15,0,6.283);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=sky.top;ctx.beginPath();ctx.arc(w-45,45,13,0,6.283);ctx.fill()}
+  ctx.fillStyle=sky.ground;ctx.beginPath();ctx.ellipse(w/2,h+38,w*.95,74,0,0,6.283);ctx.fill();
+  treeXf(ctx,fit,dpr);
+  var n=L.B.length-(skip?1:0),i;
+  for(i=0;i<n;i++)strokeBranch(ctx,L.B[i],1,sky.bark);
+  for(i=0;i<n;i++)drawLeaves(ctx,L.B[i],1,sky.night);
+  for(i=0;i<n;i++)drawBlooms(ctx,L.B[i],sky.night);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+var cv=$('#cv'),ctx=cv.getContext('2d'),base=document.createElement('canvas'),bctx=base.getContext('2d');
+var view={w:0,h:0,dpr:1,L:null,fit:null,sky:null,ghost:false,skyKey:'',gm:-1};
+function ghostSession(){var A=S.active;if(!A)return null;
+  var m=A.mode==='timer'?A.target:Math.max(5,Math.ceil(elapsed()/60000));
+  return{m:m,h:tagHue(A.tag),full:true,steady:false}}
+function rebuild(){
+  var r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2.5);
+  view.w=r.width;view.h=r.height;view.dpr=dpr;
+  [cv,base].forEach(function(c){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)});
+  var g=ghostSession();view.ghost=!!g;view.gm=g?g.m:-1;
+  view.L=layout(g?S.sessions.concat([g]):S.sessions,S.seed);
+  view.fit=fitOf(view.L,view.w,view.h);view.sky=skyAt(hourNow());view.skyKey=view.sky.top;
+  document.documentElement.setAttribute('data-sky',view.sky.night?'night':'day');
+  scene(bctx,view.w,view.h,dpr,view.L,view.fit,view.sky,view.ghost,S.seed);
+  frame();
+}
+function frame(){
+  if(!view.L)return;
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(base,0,0);
+  if(view.ghost&&S.active){
+    var A=S.active,p=A.mode==='timer'?Math.min(1,elapsed()/(A.target*60000)):1;
+    p=Math.max(.06,p);var br=view.L.B[view.L.B.length-1];
+    treeXf(ctx,view.fit,view.dpr);strokeBranch(ctx,br,p,view.sky.bark);drawLeaves(ctx,br,p,view.sky.night);
+    var tip=bez(br.a,br.c,br.b,p),pulse=3+1.6*Math.sin(Date.now()/420);
+    ctx.fillStyle='rgba(255,236,170,.35)';ctx.beginPath();ctx.arc(tip.x,tip.y,(pulse+4)/view.fit.sc,0,6.283);ctx.fill();
+    ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(tip.x,tip.y,pulse/view.fit.sc*.6,0,6.283);ctx.fill();
+    ctx.setTransform(1,0,0,1,0,0);
+  }
+}
+
+/* ---------- session engine ---------- */
+var audio=null,wakeLock=null,brk=null,endArm=0;
+function elapsed(){var A=S.active;if(!A)return 0;return(A.pAt||Date.now())-A.t0-A.paused}
+function chime(){if(!S.set.sound)return;try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}
+  try{if(!audio)return;var t=audio.currentTime;[523.25,659.25,783.99].forEach(function(f,i){var o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.22,t+i*.22+.04);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+1.3);o.connect(g);g.connect(audio.destination);o.start(t+i*.22);o.stop(t+i*.22+1.4)})}catch(e){}}
+function wake(){if(!S.set.awake||!S.active||wakeLock||!navigator.wakeLock)return;
+  try{navigator.wakeLock.request('screen').then(function(l){wakeLock=l;l.addEventListener('release',function(){wakeLock=null})}).catch(function(){})}catch(e){}}
+function unwake(){try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null}
+function start(){
+  try{if(!audio){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC()}if(audio&&audio.state==='suspended')audio.resume()}catch(e){}
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(function(){})}catch(e){}
+  S.active={t0:Date.now(),mode:S.set.mode,target:S.set.dur,tag:S.tag,paused:0,pAt:0,away:false,hid:0};
+  brk=null;save();wake();show();rebuild();
+}
+function finish(natural){
+  var A=S.active;if(!A)return;
+  var m=elapsed()/60000;if(A.mode==='timer')m=Math.min(m,A.target);
+  S.active=null;unwake();
+  if(m<1){save();toast('Under a minute, so nothing was recorded.');show();rebuild();return}
+  var full=A.mode==='timer'?natural:m>=10,steady=!A.away;
+  var s={id:Date.now().toString(36),t:A.t0,m:Math.round(m*10)/10,tag:A.tag,h:tagHue(A.tag),full:full,steady:steady};
+  S.sessions.push(s);save();
+  if(natural){chime();try{if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification('Akshay',{body:'Session complete. Your branch has grown.',icon:'icon-192.png'})}).catch(function(){})}catch(e){}}
+  var title,bloom=full&&steady&&S.set.bloom!==false;
+  if(!full&&A.mode==='timer')title=fmtMin(s.m)+' of '+A.target+' kept. The branch is shorter, and it stays.';
+  else if(bloom)title=fmtMin(s.m)+' added. This branch bloomed.';
+  else if(full)title=fmtMin(s.m)+' added. The branch grew without a bloom.';
+  else title=fmtMin(s.m)+' added to your tree.';
+  $('#doneTitle').textContent=title;
+  $('#doneText').textContent='Your tree now holds '+S.sessions.length+(S.sessions.length===1?' branch':' branches')+' and '+fmtMin(totalMin())+'. Today: '+fmtMin(todayMin())+'.';
+  var sug=Math.min(20,Math.max(5,Math.round(s.m/5/5)*5)),bc=$('#brkChips');bc.textContent='';
+  [5,10,15,20].forEach(function(n){var b=el('button','chip','Break '+n+' min');b.type='button';if(n===sug)b.setAttribute('aria-pressed','true');
+    b.onclick=function(){brk={t0:Date.now(),min:n};$('#brkChips').hidden=true;$('#brkClock').hidden=false;$('#doneBack').textContent='End break';tick()};bc.appendChild(b)});
+  bc.hidden=false;$('#brkClock').hidden=true;$('#doneBack').textContent='Back to the tree';
+  show('done');rebuild();header();
+}
+function discard(){S.active=null;unwake();save();toast('Discarded. Nothing was recorded.');show();rebuild()}
+function tick(){
+  var A=S.active;
+  if(A){var e=elapsed();
+    if(A.mode==='timer'&&e>=A.target*60000){finish(true);return}
+    $('#runClock').textContent=fmtClock(A.mode==='timer'?A.target*60000-e:e);
+    var sub=A.tag+(A.pAt?' · paused':'');
+    $('#runSub').textContent=sub;
+    if(S.set.bloom){var b=el('b',null,A.away?'':' · bloom on');if(A.away){$('#runSub').textContent=sub+' · no bloom this time'}else $('#runSub').appendChild(b)}
+    $('#discard').hidden=e>120000;
+    if(A.mode==='watch'&&Math.max(5,Math.ceil(e/60000))!==view.gm)rebuild();else frame();
+  }
+  if(brk){var left=brk.min*60000-(Date.now()-brk.t0);$('#brkClock').textContent=fmtClock(left);
+    if(left<=0){brk=null;chime();toast('Break over. Ready for the next branch?');show()}}
+  if(view.sky&&skyAt(hourNow()).top!==view.skyKey)rebuild();
+}
+function checkAway(){var A=S.active;if(!A||!A.hid)return;
+  if(S.set.bloom&&!A.away&&Date.now()-A.hid>20000){A.away=true;toast('You stepped away, so this branch will not bloom. It still grows.')}
+  A.hid=0;save()}
+document.addEventListener('visibilitychange',function(){var A=S.active;if(!A)return;
+  if(document.hidden){if(!A.pAt){A.hid=Date.now();save()}}else{checkAway();wake();tick()}});
+
+/* ---------- tree screen UI ---------- */
+function show(force){
+  var st=force||(S.active?'run':'idle');
+  if(!force&&brk)st='done';
+  $('#idle').hidden=st!=='idle';$('#run').hidden=st!=='run';$('#done').hidden=st!=='done';
+  $('#exBtn').hidden=S.sessions.length>=3||!!S.active;
+  if(st==='idle')idleUI();
+  if(st==='run'){var A=S.active;$('#pause').textContent=A.pAt?'Resume':'Pause';$('#end').textContent=A.mode==='timer'?'End early':'Finish';endArm=0;tick()}
+}
+function idleUI(){
+  var t=S.set.mode==='timer';
+  $('#mTimer').setAttribute('aria-pressed',t);$('#mWatch').setAttribute('aria-pressed',!t);
+  $('#durRow').hidden=!t;$('#presets').hidden=!t;$('#watchHint').hidden=t;
+  $('#durClock').textContent=fmtClock(S.set.dur*60000);
+  var p=$('#presets');p.textContent='';[25,45,60,90,120].forEach(function(n){var b=el('button','chip',n+' min');b.type='button';b.setAttribute('aria-pressed',S.set.dur===n);b.onclick=function(){S.set.dur=n;save();idleUI()};p.appendChild(b)});
+  var c=$('#tagChips');c.textContent='';S.tags.forEach(function(g){var b=el('button','chip');b.type='button';var d=el('span','dot');d.style.background='hsl('+g.h+',50%,40%)';b.appendChild(d);b.appendChild(document.createTextNode(g.n));
+    b.setAttribute('aria-pressed',S.tag===g.n);b.onclick=function(){S.tag=g.n;save();idleUI()};c.appendChild(b)});
+}
+function header(){var m=totalMin();$('#stage').textContent=stageName(m/60)+' · '+fmtMin(m)}
+$('#mTimer').onclick=function(){S.set.mode='timer';save();idleUI()};
+$('#mWatch').onclick=function(){S.set.mode='watch';save();idleUI()};
+$('#minus').onclick=function(){S.set.dur=Math.max(5,S.set.dur-5);save();idleUI()};
+$('#plus').onclick=function(){S.set.dur=Math.min(180,S.set.dur+5);save();idleUI()};
+$('#start').onclick=start;
+$('#pause').onclick=function(){var A=S.active;if(!A)return;if(A.pAt){A.paused+=Date.now()-A.pAt;A.pAt=0}else A.pAt=Date.now();save();show()};
+$('#end').onclick=function(){var A=S.active;if(!A)return;
+  if(A.mode==='watch'||Date.now()-endArm<3500){finish(false);return}
+  endArm=Date.now();$('#end').textContent='Tap again to end';setTimeout(function(){if(S.active&&Date.now()-endArm>=3400)$('#end').textContent='End early'},3600)};
+$('#discard').onclick=discard;
+$('#doneBack').onclick=function(){brk=null;show()};
+
+/* ---------- journal ---------- */
+function todayMin(){var k=dayKey(Date.now());return S.sessions.reduce(function(a,x){return a+(dayKey(x.t)===k?x.m:0)},0)}
+function journal(){
+  var tm=todayMin(),goal=S.set.goal;
+  $('#tdMin').textContent=fmtMin(tm);$('#tdGoal').textContent=tm>=goal?'Goal of '+fmtMin(goal)+' reached':fmtMin(goal-tm)+' to your goal of '+fmtMin(goal);
+  $('#tdBar').style.width=Math.min(100,tm/goal*100)+'%';
+  $('#stHours').textContent=(Math.round(totalMin()/6)/10)+' h';$('#stBranches').textContent=S.sessions.length;
+  $('#stBlooms').textContent=S.sessions.filter(function(x){return x.full&&x.steady}).length;
+  var by={},now=new Date();S.sessions.forEach(function(x){var k=dayKey(x.t);by[k]=(by[k]||0)+x.m});
+  var days=[],mx=goal;for(var i=6;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),v=by[dayKey(d.getTime())]||0;mx=Math.max(mx,v);days.push({d:d,v:v})}
+  var w=$('#week');w.textContent='';days.forEach(function(o,i){var c=el('div','d'+(o.v>=goal?' hit':'')+(i===6?' now':''));c.appendChild(el('span',null,o.v?Math.round(o.v):''));
+    var b=el('i');b.style.height=Math.max(2,o.v/mx*100)+'%';c.appendChild(b);c.appendChild(el('span',null,'SMTWTFS'[o.d.getDay()]));w.appendChild(c)});
+  var grown=0;for(var j=0;j<30;j++){var dd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-j);if(by[dayKey(dd.getTime())])grown++}
+  $('#grown').textContent='Minutes per day. A filled bar means the goal was met. You grew the tree on '+grown+' of the last 30 days.';
+  var cut=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6).getTime(),tg={},tmx=1;
+  S.sessions.forEach(function(x){if(x.t>=cut){tg[x.tag]=(tg[x.tag]||0)+x.m;tmx=Math.max(tmx,tg[x.tag])}});
+  var bt=$('#byTag');bt.textContent='';var keys=Object.keys(tg).sort(function(a,b){return tg[b]-tg[a]});
+  if(!keys.length)bt.appendChild(el('p','note','No sessions in the last 7 days yet.'));
+  keys.forEach(function(k){var r=el('div','tagrow');r.appendChild(el('span',null,k));var b=el('div','bar'),f=el('i');f.style.width=tg[k]/tmx*100+'%';f.style.background='hsl('+tagHue(k)+',50%,40%)';b.appendChild(f);r.appendChild(b);r.appendChild(el('span',null,fmtMin(tg[k])));bt.appendChild(r)});
+  var h=$('#hist');h.textContent='';var list=S.sessions.slice(-40).reverse();
+  if(!list.length)h.appendChild(el('li',null,'Your first session will appear here as a branch.'));
+  list.forEach(function(x){var li=el('li'),a=el('div');a.appendChild(document.createTextNode(x.tag));
+    if(x.full&&x.steady)a.appendChild(el('span','pill bloom','bloom'));else if(!x.full)a.appendChild(el('span','pill','short'));
+    var d=new Date(x.t);a.appendChild(el('small',null,d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})));
+    li.appendChild(a);li.appendChild(el('span','m',fmtMin(x.m)));
+    var b=el('button','x','Remove');b.type='button';b.onclick=function(){if(b.classList.contains('sure')){S.sessions=S.sessions.filter(function(y){return y.id!==x.id});save();journal();header();rebuild()}else{b.classList.add('sure');b.textContent='Sure?';setTimeout(function(){b.classList.remove('sure');b.textContent='Remove'},3000)}};
+    li.appendChild(b);h.appendChild(li)});
+  var bw=$('#bkWarn'),age=(Date.now()-(S.lastBackup||S.born))/864e5;
+  bw.hidden=!(S.sessions.length>=3&&age>7);bw.textContent='Last backup was '+Math.floor(age)+' days ago. Save a new one from Settings.';
+}
+
+/* ---------- settings ---------- */
+function settings(){
+  $('#goal').value=S.set.goal;$('#oBloom').checked=S.set.bloom;$('#oAwake').checked=S.set.awake;$('#oSound').checked=S.set.sound;
+  var t=$('#tagEdit');t.textContent='';S.tags.forEach(function(g){var b=el('button','chip');b.type='button';var d=el('span','dot');d.style.background='hsl('+g.h+',50%,40%)';b.appendChild(d);b.appendChild(document.createTextNode(g.n));
+    b.onclick=function(){if(S.tags.length<2){toast('Keep at least one subject.');return}
+      if(b.dataset.sure){S.tags=S.tags.filter(function(y){return y.n!==g.n});if(S.tag===g.n)S.tag=S.tags[0].n;save();settings()}
+      else{b.dataset.sure='1';b.lastChild.textContent='Remove '+g.n+'?';setTimeout(function(){settings()},3000)}};t.appendChild(b)});
+  $('#bkInfo').textContent=(S.lastBackup?'Last backup: '+new Date(S.lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'. ':'No backup saved yet. ')+'Save the file to Google Drive, in App Backups, Akshay.';
+  $('#memWarn').hidden=!memOnly;
+}
+$('#goal').onchange=function(){var v=parseInt(this.value,10);if(v>=15&&v<=960){S.set.goal=v;save()}else this.value=S.set.goal};
+$('#oBloom').onchange=function(){S.set.bloom=this.checked;save()};
+$('#oAwake').onchange=function(){S.set.awake=this.checked;save();if(this.checked)wake();else unwake()};
+$('#oSound').onchange=function(){S.set.sound=this.checked;save()};
+$('#addTag').onsubmit=function(e){e.preventDefault();var n=$('#newTag').value.trim();if(!n)return;
+  if(S.tags.some(function(g){return g.n.toLowerCase()===n.toLowerCase()})){toast('That subject already exists.');return}
+  if(S.tags.length>=12){toast('Twelve subjects is the limit. Remove one first.');return}
+  var used=S.tags.map(function(g){return g.h}),h=HUES.filter(function(x){return used.indexOf(x)<0})[0];if(h==null)h=60+Math.floor(Math.random()*130);
+  S.tags.push({n:n,h:h});$('#newTag').value='';save();settings()};
+
+/* ---------- backup ---------- */
+function backupText(){var d=JSON.parse(JSON.stringify(S));d.active=null;return JSON.stringify({app:'akshay',version:1,exported:new Date().toISOString(),data:d})}
+function markBackup(){S.lastBackup=Date.now();save();settings()}
+$('#bkSave').onclick=function(){try{var blob=new Blob([backupText()],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='akshay-backup-'+dayKey(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);markBackup();toast('Backup saved to your Downloads. Move it to Drive, App Backups, Akshay.')}catch(e){toast('Could not save a file here. Use Backup as text instead.')}};
+$('#bkCopy').onclick=function(){var t=backupText();try{navigator.clipboard.writeText(t).then(function(){markBackup();toast('Backup text copied.')}).catch(function(){$('#bkText').value=t;toast('Copy blocked. The text is in the box, select and copy it.')})}catch(e){$('#bkText').value=t}};
+function offerRestore(txt){var box=$('#bkConfirm');box.textContent='';var o;try{o=JSON.parse(txt)}catch(e){o=null}
+  var d=o&&o.app==='akshay'?adopt(o.data):null;box.hidden=false;
+  if(!d){box.textContent='That is not an Akshay backup. Choose a file named akshay-backup with a date.';return}
+  box.appendChild(el('p',null,'Replace the tree on this phone with the backup from '+new Date(o.exported).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' ('+d.sessions.length+' branches, '+fmtMin(d.sessions.reduce(function(a,x){return a+x.m},0))+')?'));
+  var r=el('div','row'),y=el('button','primary','Replace'),n=el('button','ghost','Cancel');y.type=n.type='button';
+  y.onclick=function(){d.active=null;d.lastBackup=Date.now();S=d;save();box.hidden=true;settings();header();show();rebuild();toast('Backup restored.')};
+  n.onclick=function(){box.hidden=true};r.appendChild(y);r.appendChild(n);box.appendChild(r)}
+$('#bkFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){offerRestore(String(rd.result))};rd.readAsText(f);this.value=''};
+$('#bkPaste').onclick=function(){offerRestore($('#bkText').value)};
+
+/* ---------- example tree ---------- */
+$('#exBtn').onclick=function(){$('#ex').hidden=false;var c=$('#exCv'),r=c.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2.5);c.width=r.width*dpr;c.height=r.height*dpr;
+  var R=rng(S.seed+7),list=[];for(var i=0;i<150;i++)list.push({m:25+Math.floor(R()*4)*20,h:S.tags[Math.floor(R()*S.tags.length)].h,full:R()>.15,steady:R()>.35});
+  var L=layout(list,S.seed);scene(c.getContext('2d'),r.width,r.height,dpr,L,fitOf(L,r.width,r.height),skyAt(hourNow()),false,S.seed)};
+$('#exClose').onclick=function(){$('#ex').hidden=true};
+
+/* ---------- navigation, install, boot ---------- */
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){var v=b.dataset.v;
+  document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+  ['tree','log','set'].forEach(function(n){$('#v-'+n).hidden=n!==v});
+  if(v==='log')journal();if(v==='set')settings();if(v==='tree'){show();rebuild()}}});
+var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('#install').hidden=false});
+$('#install').onclick=function(){if(deferred){deferred.prompt();deferred=null;$('#install').hidden=true}};
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+if(window.ResizeObserver)new ResizeObserver(function(){rebuild()}).observe(cv);else window.addEventListener('resize',rebuild);
+if(S.active&&S.active.hid)checkAway();
+header();show();rebuild();
+setInterval(tick,500);
+})();
+</script>
+</body>
+</html>
