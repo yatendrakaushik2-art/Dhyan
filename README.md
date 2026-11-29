@@ -1,6 +1,6 @@
 # Dhyan
 
-A focus timer where every session lights a lamp on a river.
+A focus timer where every session grows a tree, and the trees become your own forest.
 
 Live app: https://yatendrakaushik2-art.github.io/Dhyan/
 
@@ -22,32 +22,31 @@ Dhyan is a personal, single-user web app. It installs to a phone home screen, wo
 
 ## The idea
 
-The scene is a flight of stone steps going down to a river.
+The scene is a painted meadow. It follows the real clock: day, dusk, night, dawn.
 
-| What you see | What it means |
+1. **Choose** a kind of tree (Neem, Gulmohar, Amaltas, Banyan) and a subject.
+2. **Grow.** A seed sprouts at the front of the meadow, becomes a sapling, a young tree, then the tree you chose. It keeps growing for the whole session and bends in the wind while it does.
+3. **Plant.** When the session ends the tree is carried to a place in the meadow. Tap the meadow right then to choose the spot.
+4. **Forest.** Every tree you ever grew stands there, swaying. The count is always on screen.
+
+| Detail | Rule |
 | --- | --- |
-| Lamps on the steps | Sessions finished today |
-| Lamps floating on the river | Sessions from earlier days. The older they are, the nearer the far bank they drift |
-| Clay, brass or tall lamp | Session length: under 45 min, 45 to 89 min, 90 min and over |
-| Ring of marigold petals | You never left the app during that session |
-| Sky lantern | A day on which the daily goal was reached (last 7 shown, older ones become amber stars) |
-| Flags on the line | One colour per subject |
+| Tree size | Longer session, bigger tree. 25 minutes is a small tree, 2 hours is full size |
+| Stopping early | Whatever has grown is planted (a sprout, a sapling, a young tree). Nothing dies |
+| Steady | A tree you never left keeps shedding leaves or petals on the wind |
+| The dog | Zorro sits beside the tree while it grows, wanders by day, sleeps at night |
 
-Nothing is ever lost or punished. Ending early gives a smaller lamp. Leaving the app costs the petals, not the lamp.
-
-The scene follows the real clock: sun by day, moon and blinking stars by night, with dawn and dusk between. Wind moves the flags, the reeds, the clouds and every flame. Birds cross by day, fireflies and shooting stars by night, a boat passes now and then, and a white dog keeps you company (it sits beside the lamp while a session runs, wanders by day and sleeps at night).
-
-Touch: tap a lamp to read its session, tap the water for ripples, tap the dog and it wags.
+Touch: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind.
 
 ## Features
 
 - Timer (5 to 180 min) and open-ended stopwatch
 - Pause, discard within the first 2 minutes, two-tap confirmation to end early
-- Subjects with their own colour, editable
+- Four kinds of tree, subjects with their own colour
 - Daily goal, 7 day chart, per-subject totals, full session list with remove
 - A study day runs 4 am to 4 am, so late-night sessions count with the day they belong to
 - Break timer after each session, with a suggested length
-- Session survives reload, crash or the phone killing the tab
+- A running session survives reload, crash or the phone killing the tab
 - End chime, vibration and (when allowed) a notification
 - Screen wake lock while a session runs
 - Backup to a JSON file or to text, and restore from either
@@ -55,14 +54,24 @@ Touch: tap a lamp to read its session, tap the water for ripples, tap the dog an
 
 ## How a session is scored
 
-| Field | Rule |
-| --- | --- |
-| `m` (minutes) | Elapsed time minus pauses. A timer session is capped at its target |
-| `full` | Timer: reached the target. Stopwatch: ran 10 minutes or more |
-| `steady` | The app was never hidden for more than 20 seconds while running |
-| Recorded at all | Only if `m` is at least 1 minute |
+| Field | Meaning | Rule |
+| --- | --- | --- |
+| `m` | minutes of focus | Elapsed time minus pauses. A timer session is capped at its target |
+| `tm` | minutes the tree is sized for | Timer: the target. Stopwatch: `m` |
+| `g` | growth, 0 to 1 | Timer: `m / target`. Stopwatch: `m / 20`, capped at 1 |
+| `k` | kind of tree | Index into `KINDS` |
+| `full` | finished | Timer: reached the target. Stopwatch: ran 10 minutes or more |
+| `steady` | never left | The app was never hidden for more than 20 seconds while running |
+| `px`, `py` | chosen spot | Only present if the user tapped a spot. Otherwise the tree is placed automatically |
+
+A session is recorded only if `m` is at least 1 minute.
 
 Time is always derived from timestamps (`Date.now() - t0 - paused`), never from counting ticks. A throttled background tab cannot lose or invent minutes.
+
+What a tree looks like comes from two functions in section 3:
+
+- `stage(g)` picks the piece (sprout, sapling, young, or the chosen kind) and its height as a share of the final height.
+- `sizeByMin(tm)` gives the final height as a share of `T0`, the height of a full two hour tree.
 
 ## Project layout
 
@@ -88,14 +97,14 @@ There is no build step and no dependency to install. `tools/cut_art.py` is only 
 | # | Section | Responsibility |
 | --- | --- | --- |
 | 1 | State | The single state object `S`, load, save, migration (`adopt`) |
-| 2 | Helpers | Seeded random numbers, date and time formatting, colour maths |
-| 3 | Scene | `Scene(canvas, src, opt)`: draws and animates the ghat |
+| 2 | Helpers | Seeded random numbers, date and time formatting |
+| 3 | Scene | `Scene(canvas, src, opt)`: the meadow, the trees, the dog, all motion and touch |
 | 4 | Session engine | Start, pause, finish, away detection, chime, wake lock |
-| 5 | Home screen | The control sheet in its three states: idle, running, done |
+| 5 | Home screen | The floating clock and the control sheet in its three states: idle, running, done |
 | 6 | Journal | Today, totals, 7 day chart, subjects, session list |
 | 7 | Settings | Goal, rules, subjects |
 | 8 | Backup and restore | File and text export, validated import |
-| 9 | Example river | A generated 140 hour scene shown to new users |
+| 9 | Example forest | A generated 140 hour forest shown to new users |
 | 10 | Navigation, install, boot | Tabs, install prompt, service worker registration |
 
 ### The scene
@@ -103,37 +112,40 @@ There is no build step and no dependency to install. `tools/cut_art.py` is only 
 `Scene` knows nothing about timers. It calls `src()` every frame and draws what it gets back:
 
 ```js
-{ seed, sessions, active, goal, hues }
+{ seed, sessions, active, placing }
+// active:  { g, k, min, paused, away } for the running session, or null
+// placing: id of the tree being given a spot, or null
 ```
 
-The artwork is painted, not drawn by code. Three paintings show the same empty ghat at morning, evening and night. Lamps, flame, marigold ring, boat, lotus, lantern and dog are separate cut-out pieces.
+It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onEnv(env)`, `onLayout({clockY})`.
 
-Rendering is split in two for speed:
+The artwork is painted, not drawn by code. Rendering is split in two for speed:
 
-- **Static layer** (`paintStatic`): the two paintings for the current hour, cross-faded (`envAt` decides which and how much). Painted to an offscreen canvas at most once a minute.
-- **Dynamic layer** (`frame`): everything that moves. Runs at about 30 frames per second, stops when the tab is hidden, and drops to 2 frames per second when the system asks for reduced motion.
+- **Static layer** (`paintStatic`): the two meadow paintings cross-faded for the current hour (`envAt`), plus a warm band along the hills at dawn and dusk. Painted to an offscreen canvas at most once a minute.
+- **Dynamic layer** (`frame`): everything that moves. About 30 frames per second, stopped when the tab is hidden, 2 frames per second when the system asks for reduced motion.
 
-How the movement is done:
+How the life is made:
 
 | Effect | Technique |
 | --- | --- |
-| Water | The river part of the static layer is redrawn as 26 thin strips, each sliding sideways on its own sine wave |
-| Flames | One flame piece per lamp, scaled and tilted by flicker and wind, plus additive glow |
-| Light | One pre-rendered radial sprite (`glowSprite`) drawn with additive blending. Cheap enough for hundreds of lamps |
-| Night | Stars, moon, shooting stars and fireflies are drawn by code. Pieces get a moonlit copy (`tinted`) blended in by the night amount |
-| Flags | Triangles on a rope between the painted poles, pushed by the wind value |
-| Dog | Four painted poses: sit, sleep and a two-frame walk, flipped for direction |
-| Marigolds | The ring piece is revealed through a growing pie-shaped clip while a session runs |
+| Wind in the grass | The meadow part of the static layer is redrawn as 46 thin strips, each sliding sideways on a travelling sine wave |
+| Trees bending | A big tree is drawn in 12 to 18 horizontal slices. Each slice slides further the higher it is (`up^1.7`), so the trunk stays rooted and the crown bends. Small far trees use a single sheared draw |
+| Growth | Height comes from `stage(g) * sizeByMin(min)`, recomputed every frame, so the tree grows continuously. A change of piece triggers a small shake and a burst of leaves |
+| Leaves and petals | `leafChips` clips six small scraps out of each tree's own crown. They are the particles, so Gulmohar sheds red and Amaltas sheds yellow |
+| Depth | `persp(y)` scales everything by its ground line. Trees, the dog and the growing tree are drawn far to near in one pass, so the dog can walk behind a tree |
+| Night | Pieces get a moonlit copy (`tinted`) blended in by the night amount. Stars, moon, shooting stars and fireflies are light drawn by code |
+| Gust | A swipe adds to `gust`, which decays each frame and feeds the grass, the trees and the leaves |
+| Transplant | `transplant(id, height)` flies the finished tree from the front to its spot over 1.1 s |
 
-All positions are written in pixels of the original paintings (941 x 1672) and converted with `X()` and `Y()`. The painting covers the width of the screen and is anchored to the bottom, so a shorter screen shows less sky, never fewer steps.
+All positions are written in pixels of the original paintings (941 x 1672) and converted with `X()` and `Y()`. The painting covers the width of the screen and stands on its bottom edge, so a shorter screen shows less sky, never less meadow.
 
-Everything random in the scene comes from `rng(seed)`. The seed is created once per device, so stars and lamp positions never shuffle between visits.
+Everything random in the scene comes from `rng(seed)`. The seed is created once per device, so trees never shuffle between visits.
 
-### Placement of lamps (`layout`)
+### Where trees stand (`layout`)
 
-- Today's sessions go on the steps, spread by a golden-ratio sequence. The middle of the two nearest steps is kept clear for the live lamp and the dog.
-- Older sessions go on the river. Depth `u` runs from 0 (at the steps) to 1 (far bank): days 1 to 30 fill the near and middle water, older days compress toward the horizon. Size falls with depth.
-- At most 450 river lamps are drawn (the nearest ones). All sessions still count in the totals.
+- A tree with `px, py` stands where the user put it.
+- Otherwise it is scattered by a low-discrepancy sequence over the planting band, pushed off the footpath (`pathX`) and kept clear of the front where the next tree grows.
+- At most the 320 most recent trees are drawn. All sessions still count in the totals.
 
 ## Data model
 
@@ -145,19 +157,20 @@ State is one JSON object in `localStorage` under the key `dhyan.v1`.
   seed: 123456789,            // per-device seed for the scene
   born: 1764441000000,        // first run, ms
   sessions: [
-    { id, t, m, tag, h, full, steady }
-    // id: string, t: start time in ms, m: minutes, tag: subject name,
-    // h: subject hue at the time, full/steady: see scoring table
+    { id, t, m, tm, tag, h, k, g, full, steady, px, py }
+    // id: string, t: start time in ms, tag: subject name, h: subject hue.
+    // The rest are in the scoring table above. px and py are optional.
   ],
   tags: [{ n: 'Study', h: 200 }],
-  tag: 'Study',               // currently selected subject
+  tag: 'Study',               // selected subject
+  kind: 0,                    // selected kind of tree
   set: { goal: 240, steady: true, sound: true, awake: true, dur: 45, mode: 'timer' },
   active: null,               // running session, or null
   lastBackup: 0               // ms
 }
 ```
 
-`adopt()` is the single place where older or imported data is brought up to the current shape. Add new migrations there.
+`adopt()` is the single place where older or imported data is brought up to the current shape. Sessions saved before kinds existed have no `k` or `g`: they are drawn as full trees (`g = 1`, or 0.5 if ended early) with a kind chosen by their position. Add new migrations there.
 
 ## Backup format
 
@@ -173,20 +186,20 @@ Backup files belong in Google Drive under `App Backups/Dhyan`.
 
 Open `index.html` in a browser. That is enough for everything except install and offline, which need HTTPS (GitHub Pages provides it).
 
-Development hook: add `#h=<hour>` to the URL (the art needs a local web server or GitHub Pages only if the browser blocks `file:` images; Chrome does not) to force the time of day without changing the device clock.
+Development hook: add `#h=<hour>` to the URL to force the time of day without changing the device clock.
 
 ```
-index.html#h=9      morning
-index.html#h=18     sunset
+index.html#h=9      day
+index.html#h=18.4   dusk
 index.html#h=0.5    night
 ```
 
-To see a full scene without real data, use the "See this river after 140 hours" button (shown until three sessions exist).
+To see a full forest without real data, use the "See it after 140 hours" button (shown until three sessions exist).
 
 ## Releasing
 
 1. Change the files.
-2. If a file listed in `SHELL` in `sw.js` was renamed or removed, bump `CACHE` in `sw.js`.
+2. If a file listed in `SHELL` in `sw.js` was added, renamed or removed, update the list and bump `CACHE`.
 3. Add an entry to `CHANGELOG.md`.
 4. Commit and push to `main`. GitHub Pages serves the `main` branch root.
 
@@ -195,15 +208,16 @@ Installed copies pick up a new release the next time they are opened with a conn
 ## Design decisions
 
 - **Painted art, coded motion.** Code-drawn shapes looked flat. Paintings give the look, code gives the life.
+- **The loop comes first.** Watch one thing grow, place it, see the collection. Earlier versions had a pretty scene and no loop, and felt empty.
+- **No punishment.** Focus apps that destroy progress on a slip create guilt and get abandoned. Here a slip only withholds a reward, and an early stop still plants something.
+- **No streak counter.** The journal reports "planted on N of the last 30 days" instead of a streak that can break.
 - **One file, no build.** The app is small and personal. One file can be read top to bottom and deployed by copying it.
-- **No punishment.** Focus apps that destroy progress on a slip create guilt and get abandoned. Here a slip only withholds a reward.
-- **No streak counter.** The journal reports "lamps lit on N of the last 30 days" instead of a streak that can break.
-- **A fresh start every day.** The steps empty at 4 am while the river keeps everything, so each day begins clean without losing history.
 - **Local only.** No account and no sync means no server to pay for and nothing to leak. The cost is that backup is manual.
 
 ## Known limits
 
 - A web app cannot block other apps. Dhyan can only notice that it was left.
-- Locking the phone looks the same to a web page as switching apps. The wake lock keeps the screen on to avoid that. If the browser refuses the wake lock, turn off the steady flame rule or keep the screen on yourself.
+- Locking the phone looks the same to a web page as switching apps. The wake lock keeps the screen on to avoid that. If the browser refuses the wake lock, turn off the steady rule or keep the screen on yourself.
 - Background timers are throttled by mobile browsers, so the end chime can be late if the app is not on screen. The recorded time is still exact.
-- Clearing browser data for the site erases the river. Keep backups.
+- Clearing browser data for the site erases the forest. Keep backups.
+- There is one walking pose pair for the dog and one piece per kind of tree, so close up the motion is a bend and a sway, not frame-by-frame animation.

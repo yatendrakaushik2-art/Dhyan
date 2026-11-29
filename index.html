@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Dhyan: a painted river ghat that fills with lamps as you focus.
+/* Dhyan: a painted meadow that becomes a forest as you focus.
    Layout idea: the living scene runs edge to edge; one quiet sheet of controls rises over its foot.
    The palette follows the real clock, so the whole app is day by day and night by night. */
 :root{
@@ -40,11 +40,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 /* home: scene + sheet */
 #v-home{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .scene{position:relative;flex:1;min-height:190px;background:#0a1226;touch-action:manipulation}
-.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:#fff;text-shadow:0 1px 6px rgba(0,0,20,.55);pointer-events:none}
 .top h1{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.34em;margin:0}
 #stage{font-size:13px;font-variant-numeric:tabular-nums;text-align:right;opacity:.95}
-.peek{position:absolute;right:16px;top:50px;border:1px solid rgba(255,255,255,.4);background:rgba(8,14,30,.5);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;white-space:nowrap;backdrop-filter:blur(6px)}
+.peek{position:absolute;left:16px;bottom:30px;border:1px solid rgba(255,255,255,.4);background:rgba(8,14,30,.5);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;white-space:nowrap;backdrop-filter:blur(6px)}
 .sheet{position:relative;margin-top:-18px;background:var(--solid);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px}
 .float{position:absolute;left:0;right:0;top:42%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:16px;color:#fff;text-shadow:0 2px 16px rgba(0,10,40,.6),0 1px 2px rgba(0,10,40,.55);pointer-events:none}
 .float>*{pointer-events:auto}
@@ -60,6 +60,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--solid);border-color:var(--ink)}
 .chip.mode{border-color:var(--accent);color:var(--accent);background:none;font-weight:600}
 .chip.mode::after{content:"\21C4";opacity:.75}
+.chip img{height:22px;width:auto;margin:-3px 0 -3px -4px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .primary{border:0;background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:14px;font-family:var(--display);font-weight:600;font-size:18px}
 .ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:12px;font-weight:600}
@@ -133,7 +134,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
   <main>
     <section class="view" id="v-home">
       <div class="scene">
-        <canvas id="cv" aria-label="Your river of lamps"></canvas>
+        <canvas id="cv" aria-label="Your forest"></canvas>
         <div class="top"><h1>DHYAN</h1><div id="stage"></div></div>
         <button class="peek" id="exBtn" type="button">See it after 140 hours</button>
         <div class="float" id="float">
@@ -147,8 +148,9 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
       </div>
 
       <div class="sheet" id="idle">
-        <div class="chips" id="tagChips" aria-label="Mode and subject"></div>
-        <button class="primary" type="button" id="start">Light a lamp</button>
+        <div class="chips" id="kindChips" aria-label="Mode and kind of tree"></div>
+        <div class="chips" id="tagChips" aria-label="Subject"></div>
+        <button class="primary" type="button" id="start">Plant a seed</button>
       </div>
 
       <div class="sheet" id="run" hidden>
@@ -164,7 +166,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
         <p id="doneText"></p>
         <div class="clock" id="brkClock" hidden>05:00</div>
         <div class="chips" id="brkChips"></div>
-        <button class="primary" type="button" id="doneBack">Back to the river</button>
+        <button class="primary" type="button" id="doneBack">Done</button>
       </div>
     </section>
 
@@ -178,33 +180,34 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
       </div>
       <div class="tiles">
         <div><b id="stHours">0 h</b><span>of focus, all time</span></div>
-        <div><b id="stLamps">0</b><span>lamps lit</span></div>
-        <div><b id="stSteady">0</b><span>steady flames</span></div>
-        <div><b id="stGoals">0</b><span>sky lanterns (goal days)</span></div>
+        <div><b id="stTrees">0</b><span>trees planted</span></div>
+        <div><b id="stSteady">0</b><span>steady trees</span></div>
+        <div><b id="stGoals">0</b><span>goal days</span></div>
       </div>
       <h2 class="sec">Last 7 days</h2>
       <div class="card"><div class="week" id="week"></div><p class="note" id="grown"></p></div>
       <h2 class="sec">By subject, last 7 days</h2>
       <div class="card" id="byTag"></div>
-      <h2 class="sec">Every lamp</h2>
+      <h2 class="sec">Every tree</h2>
       <div class="card"><ul class="hist" id="hist"></ul></div>
     </section>
 
     <section class="view" id="v-set" hidden>
-      <h2 class="sec">How the river works</h2>
+      <h2 class="sec">How the forest works</h2>
       <div class="card">
         <dl class="legend">
-          <dt>Steps</dt><dd>Lamps you lit today stand on the steps.</dd>
-          <dt>River</dt><dd>Each new day, yesterday's lamps float out. Older lamps drift toward the far bank.</dd>
-          <dt>Lamp size</dt><dd>Clay lamp under 45 min, brass lamp from 45, tall lamp from 90.</dd>
-          <dt>Marigolds</dt><dd>A ring of petals means you never left during that session.</dd>
-          <dt>Sky lantern</dt><dd>One rises on every day you reach your goal.</dd>
+          <dt>Grow</dt><dd>A seed sprouts, becomes a sapling, then a tree that keeps growing for the whole session.</dd>
+          <dt>Size</dt><dd>Longer sessions make bigger trees. 25 minutes is a small tree, 2 hours is full size.</dd>
+          <dt>Plant</dt><dd>When you finish, the tree is planted in the meadow. Tap the meadow right then to choose its spot.</dd>
+          <dt>Early</dt><dd>If you stop early, whatever has grown is planted. No tree ever dies.</dd>
+          <dt>Steady</dt><dd>A tree you never left keeps shedding leaves or petals on the wind.</dd>
+          <dt>Play</dt><dd>Tap a tree to shake it. Tap the grass and Zorro comes. Swipe across the meadow for a gust of wind.</dd>
         </dl>
       </div>
       <h2 class="sec">Session</h2>
       <div class="card">
         <div class="setrow"><label for="goal">Daily goal<p>Minutes of focus you want in a day.</p></label><input id="goal" type="number" min="15" max="960" step="15" inputmode="numeric"></div>
-        <div class="setrow"><label for="oSteady">Steady flame rule<p>Stay in the app and petals gather round the lamp. Leave for more than 20 seconds and it is lit without them. No lamp ever goes out.</p></label><input class="sw" id="oSteady" type="checkbox"></div>
+        <div class="setrow"><label for="oSteady">Steady rule<p>Stay in the app and the tree counts as steady. Leave for more than 20 seconds and it still grows, but is not steady.</p></label><input class="sw" id="oSteady" type="checkbox"></div>
         <div class="setrow"><label for="oAwake">Keep screen on<p>So a locked screen is not counted as leaving.</p></label><input class="sw" id="oAwake" type="checkbox"></div>
         <div class="setrow"><label for="oSound">End chime<p>A soft sound and a short buzz when time is up.</p></label><input class="sw" id="oSound" type="checkbox"></div>
       </div>
@@ -236,7 +239,7 @@ textarea{width:100%;min-height:70px;font-size:12px;margin-top:8px}
     </section>
   </main>
   <nav>
-    <button type="button" data-v="home" aria-pressed="true">River</button>
+    <button type="button" data-v="home" aria-pressed="true">Forest</button>
     <button type="button" data-v="log" aria-pressed="false">Journal</button>
     <button type="button" data-v="set" aria-pressed="false">Settings</button>
   </nav>
@@ -262,7 +265,7 @@ var HFORCE=parseFloat((location.hash.match(/h=([\d.]+)/)||[])[1]);   // dev only
 var slow=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function fresh(){return {v:2,seed:(Math.random()*4294967296)>>>0,born:Date.now(),sessions:[],
-  tags:[{n:'Study',h:200},{n:'Revision',h:340},{n:'MCQs',h:135},{n:'Reading',h:275}],tag:'Study',
+  tags:[{n:'Study',h:200},{n:'Revision',h:340},{n:'MCQs',h:135},{n:'Reading',h:275}],tag:'Study',kind:0,
   set:{goal:240,steady:true,sound:true,awake:true,dur:45,mode:'timer'},active:null,lastBackup:0};}
 function adopt(o){
   if(!o||!Array.isArray(o.sessions))return null;
@@ -299,35 +302,30 @@ function fmtClock(ms){var s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600)
 function fmtWhen(ts){var d=new Date(ts);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
 function totalMin(){return S.sessions.reduce(function(a,x){return a+x.m},0)}
 function tagHue(n){for(var i=0;i<S.tags.length;i++)if(S.tags[i].n===n)return S.tags[i].h;return 28}
-function lampType(m){return m<45?0:m<90?1:2}
-function stageName(h){return h<1?'First spark':h<5?'Lit steps':h<20?'Glowing ghat':h<60?'River of lamps':h<150?'Festival of lights':'Ocean of lamps'}
 function hourNow(){if(!isNaN(HFORCE))return HFORCE;var d=new Date();return d.getHours()+d.getMinutes()/60}
 var toastT;function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4200)}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-/* colour maths: colours are [r,g,b] arrays until the moment they are drawn */
-function hx(c){return[parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]}
-function mixA(a,b,k){return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]}
-function css(a,al){return'rgba('+(a[0]|0)+','+(a[1]|0)+','+(a[2]|0)+','+(al==null?1:al)+')'}
-function mix(c1,c2,k,al){return css(mixA(hx(c1),hx(c2),k),al)}
 
 /* =====================================================================
    3. SCENE
-   Scene(canvas, src, opt) shows the ghat and animates it.
-   The artwork is painted: three full paintings of the same empty ghat
-   (morning, evening, night) and a set of cut-out pieces (lamps, flame,
-   marigold ring, boat, lotus, lantern, dog). They live in /art.
-   The code blends the paintings by the real clock and moves the pieces.
-   src() returns {seed, sessions, active, goal, hues}. Nothing in here
-   knows about the timer; it only draws what src() describes.
-   All positions below are in pixels of the original paintings (941 x 1672)
-   and are converted to screen pixels by X() and Y().
+   Scene(canvas, src, opt) shows the meadow and everything living in it.
+   The artwork is painted: two paintings of the same empty meadow (day and
+   night) and cut-out pieces (four kinds of tree, three young plants, the
+   dog in four poses). They live in /art. The code blends the paintings by
+   the real clock and gives the pieces their life: growth, wind, depth.
+   src() returns {seed, sessions, active, placing}. Nothing in here knows
+   about the timer; it only draws what src() describes.
+   All positions are in pixels of the original paintings (941 x 1672) and
+   are converted to screen pixels by X() and Y().
    ===================================================================== */
 var PW=941,PH=1672;
-var WATER_FAR=690,WATER_NEAR=1058;      // the river, far edge and near edge
-var STEP=[1097,1202,1342,1486];         // top face of each stone step, far to near
-var STEP_S=[.85,.95,1.06,1.2];          // lamp scale on each step
-var FLAGS=['#f9c22e','#f15bb5','#ff7a1a','#2ec4b6','#9b5de5','#e63946','#3a86ff','#8ac926'];   // festive, like the painting
-var ART={},ART_NAMES=['morn','eve','night','diya','bowl','tall','flame','ring','float','lantern','boat','lotus','dog_sit','dog_sleep','dog_walk1','dog_walk2'],artWait=[];
+var HORIZON=590;                          // where the meadow meets the hills
+var FIELD_TOP=650,FIELD_BOT=1395;         // the band a tree may be planted in
+var NEAR=1450;                            // ground line where things are drawn at full size
+var HERO={x:560,y:1432};                  // where the tree of the running session grows
+var T0=680;                               // height of a full two hour tree at the front
+var KINDS=[{n:'Neem',a:'neem',h:1},{n:'Gulmohar',a:'gulmohar',h:.88},{n:'Amaltas',a:'amaltas',h:.98},{n:'Banyan',a:'banyan',h:.94}];
+var ART={},ART_NAMES=['day','night','sprout','sapling','young','neem','gulmohar','amaltas','banyan','dog_sit','dog_sleep','dog_walk1','dog_walk2'],artWait=[];
 (function(){
   var left=ART_NAMES.length;
   ART_NAMES.forEach(function(n){var im=new Image();
@@ -337,31 +335,44 @@ var ART={},ART_NAMES=['morn','eve','night','diya','bowl','tall','flame','ring','
 function ok(n){var i=ART[n];return i&&i.complete&&i.naturalWidth>0}
 function whenArt(f){if(artWait)artWait.push(f);else f()}
 function sm(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
-/* which paintings to blend at a given hour: draw a, then b at opacity k. night is 0..1 */
+function persp(y){return Math.max(.05,(y-HORIZON)/(NEAR-HORIZON))}        // size of things standing at ground line y
+function sizeByMin(m){return Math.max(.6,Math.min(1,.6+.4*(m-25)/95))}    // 25 min is a small tree, 2 h is full size
+/* what a tree looks like at growth g (0..1): which piece, and its height as a share of its final height */
+function stage(g){
+  if(g<.07)return{a:'sprout',f:.13+.07*(g/.07)};
+  if(g<.18)return{a:'sapling',f:.22+.14*((g-.07)/.11)};
+  if(g<.36)return{a:'young',f:.38+.17*((g-.18)/.18)};
+  return{a:null,f:.55+.45*Math.pow((g-.36)/.64,.85)};
+}
+/* the footpath: its centre x at a given y, so trees are not planted on it */
+var PATH=[[612,520],[700,520],[790,585],[900,430],[1000,470],[1100,515],[1300,385],[1500,400],[1672,450]];
+function pathX(y){for(var i=0;i<PATH.length-1;i++){var a=PATH[i],b=PATH[i+1];if(y<=b[0])return a[1]+(b[1]-a[1])*Math.max(0,(y-a[0])/(b[0]-a[0]))}return 450}
+/* which paintings to blend at a given hour: draw a, then b at opacity k. night and warm are 0..1 */
 function envAt(h){
   var k;
-  if(h<5||h>=19.8)return{a:'night',b:'night',k:0,night:1};
-  if(h<6.5){k=sm((h-5)/1.5);return{a:'night',b:'morn',k:k,night:1-k}}
-  if(h<15.5)return{a:'morn',b:'morn',k:0,night:0};
-  if(h<17){k=sm((h-15.5)/1.5);return{a:'morn',b:'eve',k:k,night:.15*k}}
-  if(h<18.6)return{a:'eve',b:'eve',k:0,night:.15};
-  k=sm((h-18.6)/1.2);return{a:'eve',b:'night',k:k,night:.15+.85*k};
+  if(h<5||h>=19.6)return{a:'night',b:'night',k:0,night:1,warm:0};
+  if(h<6.6){k=sm((h-5)/1.6);return{a:'night',b:'day',k:k,night:1-k,warm:Math.sin(Math.PI*k)}}
+  if(h<17.4)return{a:'day',b:'day',k:0,night:0,warm:0};
+  k=sm((h-17.4)/2.2);return{a:'day',b:'night',k:k,night:k,warm:Math.sin(Math.PI*k)};
 }
-function glowSprite(){
+function radial(stops){
   var g=document.createElement('canvas');g.width=g.height=128;var x=g.getContext('2d'),r=x.createRadialGradient(64,64,0,64,64,64);
-  r.addColorStop(0,'rgba(255,214,140,.95)');r.addColorStop(.18,'rgba(255,170,70,.5)');r.addColorStop(.5,'rgba(255,130,40,.14)');r.addColorStop(1,'rgba(255,120,30,0)');
-  x.fillStyle=r;x.fillRect(0,0,128,128);return g;
+  stops.forEach(function(s){r.addColorStop(s[0],s[1])});x.fillStyle=r;x.fillRect(0,0,128,128);return g;
 }
 function moonSprite(){
-  var m=document.createElement('canvas');m.width=m.height=80;var x=m.getContext('2d');
-  x.fillStyle='#fbf6dc';x.beginPath();x.arc(40,40,30,0,6.283);x.fill();x.globalCompositeOperation='destination-out';x.beginPath();x.arc(54,32,27,0,6.283);x.fill();return m;
+  var m=document.createElement('canvas');m.width=m.height=96;var x=m.getContext('2d');
+  x.shadowColor='rgba(255,250,225,.9)';x.shadowBlur=8;x.fillStyle='#fbf6dc';x.beginPath();x.arc(48,48,30,0,6.283);x.fill();
+  x.shadowBlur=0;x.globalCompositeOperation='destination-out';x.filter='blur(1.5px)';x.beginPath();x.arc(62,40,27,0,6.283);x.fill();return m;
 }
 function Scene(cv,src,opt){
   opt=opt||{};
-  var c=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d'),glow=glowSprite(),moon=moonSprite(),tint={};
-  var W=0,H=0,dpr=1,K=1,x0=0,y0=0,dw=0,dh=0,vTop=0,env=envAt(hourNow()),envKey=-1,lastDay=-1,T=Math.random()*40,last=0,dead=false,seed=1;
-  var steps=[],river=[],lanterns=[],amber=[],stars=[],lotus=[],shim=[],flies=[],flocks=[],ripples=[],boat=null,met=null;
-  var nextFlock=2,nextBoat=7,nextMet=5,hopTill=0,dog={x:650,dir:-1,mode:'sit',until:0};
+  var c=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d'),tint={},chips={};
+  var glow=radial([[0,'rgba(255,220,150,.95)'],[.2,'rgba(255,180,90,.5)'],[.55,'rgba(255,140,60,.13)'],[1,'rgba(255,120,30,0)']]),
+      shade=radial([[0,'rgba(8,30,40,.5)'],[.6,'rgba(8,30,40,.22)'],[1,'rgba(8,30,40,0)']]),
+      spark=radial([[0,'rgba(255,255,235,1)'],[.3,'rgba(255,246,190,.6)'],[1,'rgba(255,240,160,0)']]),moon=moonSprite();
+  var W=0,H=0,dpr=1,K=1,x0=0,y0=0,dw=0,dh=0,env=envAt(hourNow()),envKey=-1,T=Math.random()*40,last=0,dead=false,seed=1;
+  var trees=[],stars=[],flies=[],clouds=[],flocks=[],parts=[],met=null,fly=null,gust=0,heroShake=0,lastStage='';
+  var nextFlock=2,nextMet=5,hopTill=0,dog={x:330,y:1440,dir:1,mode:'sit',until:0,tx:330,ty:1440,tapTill:0};
   function X(u){return x0+u*K}
   function Y(v){return y0+v*K}
 
@@ -370,44 +381,40 @@ function Scene(cv,src,opt){
     var r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
     dpr=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;
     [cv,sc].forEach(function(q){q.width=Math.round(W*dpr);q.height=Math.round(H*dpr)});
-    /* cover the width; always hide the top 12% (the painted moon) and the bottom 3.5% */
-    K=Math.max(W/PW,H/(PH*.845));dw=PW*K;dh=PH*K;x0=(W-dw)/2;y0=H-dh*.965;vTop=-y0/K;
+    /* cover the width, stand on the bottom edge: a shorter screen shows less sky, never less meadow */
+    K=Math.max(W/PW,H/(PH*.98));dw=PW*K;dh=PH*K;x0=(W-dw)/2;y0=H-dh*.98;
     var d=src(),R,i;seed=d.seed;R=rng(seed+11);
     stars=[];for(i=0;i<110;i++)stars.push({x:R()*PW,f:R(),r:.5+R()*R()*1.4,ph:R()*6.28,sp:.6+R()*2.4});
-    lotus=[];for(i=0;i<5;i++)lotus.push({x:R()*PW,u:.08+R()*.6,ph:R()*6.28});
-    shim=[];for(i=0;i<34;i++)shim.push({x:R()*PW,u:R(),w:14+R()*40,ph:R()*6.28});
-    flies=[];for(i=0;i<9;i++)flies.push({x:R()*PW,y:1100+R()*380,ph:R()*6.28,sp:.3+R()*.5});
+    flies=[];for(i=0;i<14;i++)flies.push({x:R()*PW,y:760+R()*700,ph:R()*6.28,sp:.3+R()*.5});
+    clouds=[];for(i=0;i<3;i++)clouds.push({x:R()*PW,y:760+i*250+R()*90,w:420+R()*260,v:.6+R()*.7});
     layout(d);env=envAt(hourNow());envKey=Math.floor(Date.now()/60000);paintStatic();if(opt.onEnv)opt.onEnv(env);
-    if(opt.onLayout)opt.onLayout({clockY:Y(808)});
+    if(opt.onLayout)opt.onLayout({clockY:Math.max(98,Y(445))});
   }
-  /* ---- where every lamp goes ---- */
+  /* ---- where every planted tree stands ---- */
   function layout(d){
-    var now=Date.now(),td=dayNum(now),tot={},n=0,SEQ=[1,0,2,1,2,0,1,0,2,1];
-    lastDay=td;steps=[];river=[];
-    d.sessions.forEach(function(s,i){
-      var R=rng((seed^Math.imul(i+1,2654435761))>>>0),dn=dayNum(s.t),age=td-dn;tot[dn]=(tot[dn]||0)+s.m;
-      var L={s:s,type:s.full?lampType(s.m):0,hue:s.h||28,ph:R()*6.28,petals:s.full&&s.steady?12:0,flame:s.full?1:.72};
-      if(age<=0){                                   // today: on the steps
-        var j=SEQ[n%SEQ.length],f=(n*.618034+.21)%1;
-        /* the nearest free step keeps its middle clear for the live lamp and the dog */
-        L.x=j===0?215+f*630:j===1?85+f*640:(f<.5?95+f*2*250:670+(f-.5)*2*190);
-        L.y=STEP[j];L.sc=STEP_S[j]*(s.full?1:.8);steps.push(L);n++;
-      }else{                                        // earlier days: afloat, further out with age
-        var u=age<=30?.05+.55*Math.pow((age-1)/29,.75)+R()*.05:.66+.3*(1-1/(1+(age-30)/50))+R()*.02;
-        L.x=40+R()*(PW-80);L.y=WATER_NEAR-(WATER_NEAR-WATER_FAR)*u;L.sc=(.12+.88*Math.pow(1-u,1.4))*(s.full?1:.85);river.push(L);
+    var list=d.sessions.length>320?d.sessions.slice(d.sessions.length-320):d.sessions,base=d.sessions.length-list.length;
+    trees=list.map(function(s,j){
+      var i=base+j,R=rng((seed^Math.imul(i+1,2654435761))>>>0),kind=KINDS[(s.k==null?i:s.k)%KINDS.length],x,y;
+      if(s.px!=null){x=s.px;y=s.py}
+      else{                                           // no spot chosen: scatter evenly, off the path, clear of the front
+        y=700+((i*.618034+.13)%1)*560;x=40+((i*.754878+.37)%1)*860;
+        var pc=pathX(y),half=26+80*persp(y);if(Math.abs(x-pc)<half)x=pc+(x<pc?-half:half);
+        if(y>1120&&x>300)y-=300+R()*90;
       }
+      var g=s.g==null?(s.full?1:.5):s.g,st=stage(g);
+      return{s:s,a:st.a||kind.a,leaf:st.a?'young':kind.a,grown:!st.a,x:x,y:y,ph:R()*6.28,flip:R()<.5,
+        h:T0*kind.h*sizeByMin(s.tm||s.m)*st.f*(.94+R()*.12),shake:0};
     });
-    steps.sort(function(a,b){return a.y-b.y});
-    river.sort(function(a,b){return a.y-b.y});if(river.length>450)river=river.slice(river.length-450);
-    var days=Object.keys(tot).map(Number).filter(function(q){return tot[q]>=d.goal}).sort(function(a,b){return b-a});
-    lanterns=[];amber=[];
-    days.forEach(function(q,i){var R=rng(seed+q*7919),o={x:.08+R()*.84,y:R(),ph:R()*6.28};if(i<7)lanterns.push(o);else if(i<70)amber.push(o)});
+    trees.sort(function(a,b){return a.y-b.y});
   }
   /* ---- the blended painting, repainted at most once a minute ---- */
   function paintStatic(){
     sx.setTransform(dpr,0,0,dpr,0,0);sx.fillStyle='#0a1226';sx.fillRect(0,0,W,H);
     if(ok(env.a))sx.drawImage(ART[env.a],x0,y0,dw,dh);
     if(env.k>0&&ok(env.b)){sx.globalAlpha=env.k;sx.drawImage(ART[env.b],x0,y0,dw,dh);sx.globalAlpha=1}
+    if(env.warm>.02){                                 // dawn and dusk: a band of warm light along the hills
+      sx.globalCompositeOperation='lighter';sx.globalAlpha=.55*env.warm;sx.drawImage(glow,-W*.4,Y(HORIZON)-H*.26,W*1.8,H*.52);
+      sx.globalCompositeOperation='source-over';sx.globalAlpha=1}
   }
   whenArt(function(){if(W&&!dead)paintStatic()});
 
@@ -415,50 +422,45 @@ function Scene(cv,src,opt){
   function tinted(n){                      // a moonlit copy of a piece, made once
     if(tint[n])return tint[n];if(!ok(n))return null;
     var im=ART[n],t=document.createElement('canvas');t.width=im.naturalWidth;t.height=im.naturalHeight;var x=t.getContext('2d');
-    x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(58,66,160,.46)';x.fillRect(0,0,t.width,t.height);tint[n]=t;return t;
+    x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(40,56,150,.5)';x.fillRect(0,0,t.width,t.height);tint[n]=t;return t;
   }
-  function spr(n,cx,by,w,nightA){          // draw a piece: centre x, bottom y, width. Returns its height
-    if(!ok(n))return 0;var im=ART[n],h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,cx-w/2,by-h,w,h);
-    if(nightA>0){var t=tinted(n);if(t){c.globalAlpha=Math.min(1,nightA);c.drawImage(t,cx-w/2,by-h,w,h);c.globalAlpha=1}}
-    return h;
+  function leafChips(n){                   // small painted scraps of a tree's own crown, used as falling leaves and petals
+    if(chips[n])return chips[n];if(!ok(n))return null;
+    var im=ART[n],out=[],P=[[.3,.25],[.5,.18],[.66,.3],[.42,.38],[.56,.3],[.72,.24]];
+    P.forEach(function(p,i){var q=document.createElement('canvas');q.width=q.height=22;var x=q.getContext('2d');
+      x.beginPath();x.ellipse(11,11,9.5,5,i*.9,0,6.283);x.clip();x.drawImage(im,p[0]*im.naturalWidth-11,p[1]*im.naturalHeight-11,22,22,0,0,22,22);out.push(q)});
+    chips[n]=out;return out;
   }
-  function add(cx,cy,w,h,a){               // additive light
-    c.globalCompositeOperation='lighter';c.globalAlpha=Math.max(0,Math.min(1,a));c.drawImage(glow,cx-w/2,cy-h/2,w,h);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  function add(img,cx,cy,w,h,a){           // additive light
+    c.globalCompositeOperation='lighter';c.globalAlpha=Math.max(0,Math.min(1,a));c.drawImage(img,cx-w/2,cy-h/2,w,h);c.globalCompositeOperation='source-over';c.globalAlpha=1;
   }
-  function flame(x,y,h,lean,nt,noGlow){
-    if(h<1)return;var w=h*.45;
-    if(!noGlow)add(x,y-h*.5,h*(2.8+1.6*nt),h*(2.8+1.6*nt),.42+.5*nt);
-    if(!ok('flame'))return;
-    c.save();c.translate(x,y);c.rotate(lean*.3);c.drawImage(ART.flame,-w/2,-h,w,h);c.restore();
+  /* a tree: centre x and ground y on screen, height on screen, how far its top leans (px).
+     Big trees are drawn in horizontal slices that slide further the higher they are, so the trunk
+     stays rooted and the crown bends. Small far trees just lean, which costs one draw. */
+  function tree(n,cx,by,h,lean,nA,flip,alpha){
+    if(!ok(n)||h<2)return;
+    var im=ART[n],iw=im.naturalWidth,ih=im.naturalHeight,w=h*iw/ih,t=nA>0?tinted(n):null,pass=t?2:1,p,j;
+    c.save();c.translate(cx,by);if(flip){c.scale(-1,1);lean=-lean}
+    if(alpha<1)c.globalAlpha=alpha;
+    if(h<110){
+      c.transform(1,0,-lean/h,1,0,0);c.drawImage(im,-w/2,-h,w,h);
+      if(t){c.globalAlpha=Math.min(1,nA)*(alpha<1?alpha:1);c.drawImage(t,-w/2,-h,w,h)}
+    }else{
+      var N=h>260?18:12,sh=ih/N,dhh=h/N;
+      for(p=0;p<pass;p++){
+        var src2=p?t:im;if(p)c.globalAlpha=Math.min(1,nA)*(alpha<1?alpha:1);
+        for(j=0;j<N;j++){var up=1-(j+.5)/N,off=lean*Math.pow(up,1.7);c.drawImage(src2,0,j*sh,iw,sh,-w/2+off,-h+j*dhh,w,dhh+.7)}
+      }
+    }
+    c.restore();
   }
-  function ring(x,y,w,frac,front){         // marigold ring, optionally only its front half
-    if(!ok('ring')||frac<=0)return;var im=ART.ring,h=w*im.naturalHeight/im.naturalWidth;
-    c.save();c.beginPath();
-    if(front)c.rect(x-w,y-h*.42,w*2,h);
-    else if(frac<1){c.moveTo(x,y-h/2);c.arc(x,y-h/2,w,-Math.PI/2,-Math.PI/2+6.283*frac);c.closePath()}
-    else c.rect(x-w,y-h*2,w*2,h*3);
-    c.clip();c.drawImage(im,x-w/2,y-h,w,h);c.restore();
+  function shadowAt(cx,by,w,nt){c.globalAlpha=.34-.14*nt;c.drawImage(shade,cx-w*.55,by-w*.1,w*1.1,w*.2);c.globalAlpha=1}
+  function burst(px,py,h,n,count){          // loose leaves or petals from a tree's crown (painting px)
+    var ch=leafChips(n);if(!ch)return;
+    for(var i=0;i<count&&parts.length<90;i++)parts.push({x:px+(Math.random()-.5)*h*.6,y:py-h*(.45+Math.random()*.45),vx:(Math.random()-.5)*30,vy:10+Math.random()*26,
+      r:Math.random()*6.28,vr:(Math.random()-.5)*5,t:0,life:3+Math.random()*3,img:ch[Math.floor(Math.random()*ch.length)],s:persp(py),ph:Math.random()*6.28});
   }
-  function lamp(px,py,s,L,nt,wd){
-    var x=X(px),y=Y(py),u=K*s,fl=L.flame*(1+.06*Math.sin(T*9+L.ph)+.05*Math.sin(T*23+L.ph*2)),lean=wd*.28+.1*Math.sin(T*6+L.ph),
-      frac=L.petals/12,rw=(L.type===2?150:172)*u,ry=y+20*u,w,h,fx,fy,fh;
-    add(x,y-4*u,(190+50*L.type)*u,(60+14*L.type)*u,(.2+.5*nt)*Math.min(1,.3+L.flame));       // light on the stone
-    ring(x,ry,rw,frac,false);
-    c.fillStyle='rgba(30,14,40,.24)';c.beginPath();c.ellipse(x,y+8*u,[44,50,32][L.type]*u,7*u,0,0,6.283);c.fill();                 // contact shadow
-    if(L.type===0){w=84*u;h=spr('diya',x,y+8*u,w);fx=x+w*.43;fy=y+8*u-h*.8;fh=44*u}
-    else if(L.type===1){w=98*u;h=spr('bowl',x,y+10*u,w);fx=x;fy=y+10*u-h*.76;fh=50*u}
-    else{w=84*u;h=spr('tall',x,y+10*u,w);fx=x;fy=y+10*u-h*.93;fh=54*u}
-    if(frac>=1)ring(x,ry,rw,1,true);
-    flame(fx,fy,fh*fl,lean,nt);
-  }
-  function floatLamp(L,nt){
-    var s=L.sc,u=K*s,x=X(L.x+Math.sin(T*.13+L.ph)*10*s),y=Y(L.y+Math.sin(T*.9+L.ph)*3*s),R=(50+16*L.type)*u+3;
-    add(x,y-10*u,R*2,R*2,.2+.6*nt);
-    add(x+Math.sin(T*2+L.ph)*2*u,y+R*.95,R*.6,R*2.1,.1+.42*nt);                                 // its reflection
-    if(s<.3){c.fillStyle='#ffe3a3';c.fillRect(x-1,y-1.5,2,2);return}
-    spr('float',x,y+9*u,(L.petals?70:60)*u);
-    add(x+5*u,y-24*u,20*u,20*u,(.35+.3*nt)*(.7+.3*Math.sin(T*8+L.ph)));
-  }
+  function swayOf(ph,h,wd,soft){return h*((wd-.32)*.05+.013*Math.sin(T*1.7+ph)+.008*Math.sin(T*3.3+ph*2)+gust*.075)*soft}
 
   /* ---- one animation frame ---- */
   function frame(ts){
@@ -468,93 +470,123 @@ function Scene(cv,src,opt){
     var dt=Math.min(slow?.5:.1,(ts-last)/1000)||.03;last=ts;T+=dt;
     if(!W){setup();if(!W)return}
     var mk=Math.floor(Date.now()/60000);
-    if(mk!==envKey){envKey=mk;env=envAt(hourNow());if(dayNum(Date.now())!==lastDay)layout(src());paintStatic();if(opt.onEnv)opt.onEnv(env)}
+    if(mk!==envKey){envKey=mk;env=envAt(hourNow());paintStatic();if(opt.onEnv)opt.onEnv(env)}
     var d=src(),A=d.active,nt=env.night,wd=.35+.3*Math.sin(T*.23)+.2*Math.sin(T*.61+1.3)+.1*Math.sin(T*1.9),i,g;
+    gust*=Math.pow(.25,dt);
     c.setTransform(1,0,0,1,0,0);c.drawImage(sc,0,0);
 
-    /* the painted water breathes: thin strips of the painting slide left and right */
-    var wy0=Y(WATER_FAR),wy1=Y(WATER_NEAR),wx0=Math.max(0,X(62)),wx1=Math.min(W,X(882)),N=26,hs=(wy1-wy0)/N;
-    for(i=0;i<N;i++){var off=Math.sin(T*1.15+i*.62)*(.5+2.2*i/N);
-      c.drawImage(sc,wx0*dpr,(wy0+i*hs)*dpr,(wx1-wx0)*dpr,hs*dpr+1,(wx0+off)*dpr,(wy0+i*hs)*dpr,(wx1-wx0)*dpr,hs*dpr+1)}
+    /* wind runs through the painted grass: thin strips of the meadow slide on a travelling wave */
+    var gy0=Y(HORIZON+34),N=46,hs=(H-gy0)/N;
+    for(i=0;i<N;i++){var off=(Math.sin(T*1.5-i*.42)*(.3+1.5*i/N)+gust*(1+4*i/N))*(.6+wd);
+      c.drawImage(sc,0,(gy0+i*hs)*dpr,W*dpr,hs*dpr+1,off*dpr,(gy0+i*hs)*dpr,W*dpr,hs*dpr+1)}
     c.setTransform(dpr,0,0,dpr,0,0);
 
-    /* night sky: stars, a moon, old goal-day stars, shooting star */
-    var skyB=Y(585),sa=Math.max(0,nt*1.3-.3);
-    if(sa>0){
-      c.fillStyle='#fff';for(i=0;i<stars.length;i++){var s=stars[i],sy=skyB*s.f*.97;c.globalAlpha=sa*(.25+.75*(.5+.5*Math.sin(T*s.sp+s.ph)));c.beginPath();c.arc(X(s.x),sy,s.r,0,6.283);c.fill()}
-      c.fillStyle='#ffc56e';amber.forEach(function(o){c.globalAlpha=sa*(.55+.45*Math.sin(T*1.3+o.ph));c.beginPath();c.arc(o.x*W,skyB*(.1+o.y*.8),1.9,0,6.283);c.fill()});
-      /* the painted moon is cropped away, so draw one above its painted reflection, when the sky has room */
-      if(skyB>78){var mx0=Math.max(44,X(200)),my0=Math.max(46,Math.min(104,skyB*.46));
-        c.globalAlpha=sa;g=c.createRadialGradient(mx0,my0,0,mx0,my0,74);g.addColorStop(0,'rgba(215,225,255,.36)');g.addColorStop(1,'rgba(215,225,255,0)');c.fillStyle=g;c.fillRect(mx0-74,my0-74,148,148);
-        c.drawImage(moon,mx0-17,my0-17,34,34)}
+    /* night sky: stars, a soft moon, shooting star */
+    var skyB=Y(455),sa=Math.max(0,nt*1.3-.3);
+    if(sa>0&&skyB>20){
+      c.fillStyle='#fff';for(i=0;i<stars.length;i++){var s=stars[i];c.globalAlpha=sa*(.25+.75*(.5+.5*Math.sin(T*s.sp+s.ph)));c.beginPath();c.arc(X(s.x),skyB*s.f,s.r,0,6.283);c.fill()}
       c.globalAlpha=1;
-      nextMet-=dt;if(nextMet<0&&!met){met={x:W*(.35+Math.random()*.6),y:skyB*(.1+Math.random()*.35),t:0};nextMet=16+Math.random()*28}
+      if(skyB>90){var mx0=W*.82,my0=Math.max(52,Math.min(120,skyB*.42));add(spark,mx0,my0,170,170,.3*sa);c.globalAlpha=sa;c.drawImage(moon,mx0-20,my0-20,40,40);c.globalAlpha=1}
+      nextMet-=dt;if(nextMet<0&&!met){met={x:W*(.3+Math.random()*.6),y:skyB*(.1+Math.random()*.4),t:0};nextMet=16+Math.random()*28}
       if(met){met.t+=dt;var q=met.t/.9;if(q>=1)met=null;else{var mx=met.x-q*90,my=met.y+q*38;g=c.createLinearGradient(mx,my,mx+36,my-15);g.addColorStop(0,'rgba(255,255,255,'+(sa*(1-q))+')');g.addColorStop(1,'rgba(255,255,255,0)');c.strokeStyle=g;c.lineWidth=1.6;c.beginPath();c.moveTo(mx,my);c.lineTo(mx+36,my-15);c.stroke()}}
     }
-    /* sky lanterns: one for each of the last seven goal days */
-    lanterns.forEach(function(o,ix){var lw=(46+8*(ix%3))*K,lx=o.x*W+Math.sin(T*.12+o.ph)*12+wd*6,ly=62+lw+o.y*Math.max(10,skyB-90-lw)+Math.sin(T*.21+o.ph*2)*6;   /* kept clear of the header */
-      add(lx,ly-lw*.5,lw*2.6,lw*2.6,.22+.5*nt);spr('lantern',lx,ly,lw);add(lx,ly-lw*.25,lw*.9,lw*.9,.25+.2*Math.sin(T*3+o.ph))});
+    /* cloud shadows drift over the meadow by day */
+    if(nt<.8){clouds.forEach(function(k){k.x+=(10+wd*22+gust*60)*k.v*dt;if(k.x>PW+k.w)k.x=-k.w;if(k.x<-k.w)k.x=PW+k.w;
+      var ps=persp(k.y);c.globalAlpha=.3*(1-nt);c.drawImage(shade,X(k.x-k.w*ps*.5),Y(k.y)-60*ps*K,k.w*ps*K,120*ps*K)});c.globalAlpha=1}
     /* birds by day */
     nextFlock-=dt;
-    if(nt<.5&&nextFlock<0&&flocks.length<2){var dir=Math.random()<.5?1:-1,nb=4+Math.floor(Math.random()*5),fk={x:dir>0?-40:W+40,y:skyB*(.22+Math.random()*.5),v:dir*(26+Math.random()*18),b:[]};
+    if(nt<.5&&nextFlock<0&&flocks.length<2&&skyB>60){var dir=Math.random()<.5?1:-1,nb=4+Math.floor(Math.random()*5),fk={x:dir>0?-40:W+40,y:skyB*(.35+Math.random()*.5),v:dir*(26+Math.random()*18),b:[]};
       for(i=0;i<nb;i++)fk.b.push({dx:-dir*(i*11+Math.random()*5),dy:(i%2?1:-1)*Math.ceil(i/2)*7+Math.random()*3,ph:Math.random()*6.28});flocks.push(fk);nextFlock=8+Math.random()*14}
-    c.strokeStyle='rgba(58,46,70,.85)';c.lineWidth=1.5;c.lineCap='round';
+    c.strokeStyle='rgba(50,58,84,.8)';c.lineWidth=1.5;c.lineCap='round';
     flocks=flocks.filter(function(fk){fk.x+=fk.v*dt;fk.b.forEach(function(b){var x=fk.x+b.dx,y=fk.y+b.dy+Math.sin(T*1.1+b.ph)*2,a=Math.sin(T*9+b.ph)*3.4;
       c.beginPath();c.moveTo(x-5.5,y-a);c.quadraticCurveTo(x-2.7,y-a*.2-1.6,x,y);c.quadraticCurveTo(x+2.7,y-a*.2-1.6,x+5.5,y-a);c.stroke()});return fk.x>-130&&fk.x<W+130});
-    /* glints on the water */
-    c.fillStyle='#fff';shim.forEach(function(q){c.globalAlpha=(.1+.1*(1-nt))*(.5+.5*Math.sin(T*1.4+q.ph));c.fillRect(X((q.x+T*(5+q.u*12))%(PW+60)-30),wy0+4+(wy1-wy0-8)*q.u,q.w*(.3+q.u)*K,1.2)});c.globalAlpha=1;
-    /* lotus flowers drift with the wind */
-    lotus.forEach(function(o){o.x+=(3+wd*9)*(1-o.u*.7)*dt;if(o.x>PW+40)o.x=-40;var ls=.2+.8*Math.pow(1-o.u,1.3);
-      spr('lotus',X(o.x),Y(WATER_NEAR-(WATER_NEAR-WATER_FAR)*o.u+Math.sin(T*.8+o.ph)*2)+6*K*ls,50*K*ls,nt*.6)});
-    /* a boat crosses now and then */
-    nextBoat-=dt;if(!boat&&nextBoat<0){var bd=Math.random()<.5?1:-1;boat={x:bd>0?-170:PW+170,d:bd,v:790+Math.random()*90};nextBoat=40+Math.random()*50}
-    if(boat){boat.x+=boat.d*16*dt;var bs=.5+.5*(boat.v-WATER_FAR)/(WATER_NEAR-WATER_FAR),bw=250*K*bs,bx=X(boat.x),by=Y(boat.v+Math.sin(T*1.1)*2);
-      c.save();c.translate(bx,by);c.scale(boat.d>0?-1:1,1);spr('boat',0,0,bw,nt*.55);c.restore();
-      add(bx+boat.d*.19*bw,by-bw*.5,bw*.5,bw*.5,.2+.5*nt);add(bx,by+bw*.2,bw*.25,bw*.7,.08+.25*nt);
-      if(boat.x<-200||boat.x>PW+200)boat=null}
-    /* lamps afloat, far to near */
-    river.forEach(function(L){floatLamp(L,nt)});
-    /* ripples from taps */
-    c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;
-    ripples=ripples.filter(function(r){var q=(T-r.t)/1.8;if(q>1)return false;for(var j=0;j<3;j++){var qq=q-j*.18;if(qq<=0)continue;c.globalAlpha=(1-q)*.65;c.beginPath();c.ellipse(r.x,r.y,qq*46*r.s,qq*12*r.s,0,0,6.283);c.stroke()}return true});c.globalAlpha=1;
-    /* rope and flags between the painted poles */
-    var p0x=X(30),p0y=Y(952),p1x=X(915),p1y=Y(948),cxm=X(470),cym=Y(1088);
-    c.strokeStyle=mix('#b8935a','#8f86a8',nt);c.lineWidth=Math.max(1,2.4*K);c.beginPath();c.moveTo(p0x,p0y);c.quadraticCurveTo(cxm,cym,p1x,p1y);c.stroke();
-    for(i=1;i<15;i++){var uu=i/15,bx2=(1-uu)*(1-uu)*p0x+2*uu*(1-uu)*cxm+uu*uu*p1x,by2=(1-uu)*(1-uu)*p0y+2*uu*(1-uu)*cym+uu*uu*p1y,fx=(wd*12+Math.sin(T*5.5+i*1.3)*4)*K*2;
-      c.fillStyle=mix(FLAGS[i%FLAGS.length],'#2b2f6b',nt*.36);c.beginPath();c.moveTo(bx2-17*K,by2);c.lineTo(bx2+17*K,by2);c.lineTo(bx2+fx,by2+46*K);c.closePath();c.fill();
-      c.fillStyle='rgba(0,0,40,.17)';c.beginPath();c.moveTo(bx2,by2);c.lineTo(bx2+17*K,by2);c.lineTo(bx2+fx,by2+46*K);c.closePath();c.fill();   // the shaded fold
-      c.fillStyle='rgba(255,255,255,.3)';c.fillRect(bx2-17*K,by2,34*K,Math.max(1,2.2*K))}                                                  // the hem
-    /* today's lamps on the steps */
-    steps.forEach(function(L){lamp(L.x,L.y,L.sc,L,nt,wd)});
-    /* the lamp being lit right now: flame grows, marigolds gather */
-    if(A)lamp(470,STEP[3],1.3,{type:A.type,hue:A.hue,ph:1.3,petals:A.away?0:Math.floor(12*A.p+.001),flame:A.paused?.25:.35+.65*A.p},nt,wd);
-    /* the dog */
-    if(A){dog.mode='sit';dog.x=668;dog.dir=-1}
-    else if(nt>.6){dog.mode='sleep';dog.x=655;dog.dir=-1}
-    else{if(dog.mode==='sleep')dog.mode='sit';
-      if(T>dog.until){if(dog.mode==='walk'){dog.mode='sit';dog.until=T+5+Math.random()*8}else{dog.mode='walk';dog.dir=dog.x>520?-1:1;dog.until=T+3+Math.random()*4}}
-      if(dog.mode==='walk'){dog.x+=dog.dir*62*dt;if(dog.x<340){dog.x=340;dog.dir=1}if(dog.x>700){dog.x=700;dog.dir=-1}}}
-    var dn=dog.mode==='sit'?'dog_sit':dog.mode==='sleep'?'dog_sleep':(Math.floor(T/.2)%2?'dog_walk1':'dog_walk2'),
-      dwid=(dog.mode==='sit'?236:dog.mode==='sleep'?250:275)*K,hop=T<hopTill?-Math.abs(Math.sin((hopTill-T)*9))*16*K:0;
-    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(X(dog.x),Y(STEP[3]+14),dwid*.42,7*K,0,0,6.283);c.fill();
-    c.save();c.translate(X(dog.x),Y(STEP[3]+16)+hop);c.scale(dog.dir>0?-1:1,1+(dog.mode==='sleep'?.03:.012)*Math.sin(T*(dog.mode==='sleep'?1.5:2.2)));
-    spr(dn,0,0,dwid,nt*(A?.4:.85));c.restore();
+
+    /* ---- the dog decides where to be ---- */
+    var want=null;
+    if(A)want={x:HERO.x-285,y:HERO.y+10};
+    else if(T<dog.tapTill)want={x:dog.tx,y:dog.ty};
+    else if(nt>.6)want={x:HERO.x-290,y:HERO.y+8};
+    else{if(T>dog.until){dog.wx=90+Math.random()*760;dog.wy=930+Math.random()*470;dog.until=T+9+Math.random()*10}want={x:dog.wx==null?dog.x:dog.wx,y:dog.wy==null?dog.y:dog.wy}}
+    var ddx=want.x-dog.x,ddy=want.y-dog.y,dist=Math.hypot(ddx,ddy);
+    if(dist>7){var sp=(T<dog.tapTill||A?230:150)*persp(dog.y)*dt;dog.mode='walk';dog.x+=ddx/dist*Math.min(sp,dist);dog.y+=ddy/dist*Math.min(sp,dist)*.8;if(Math.abs(ddx)>2)dog.dir=ddx>0?1:-1}
+    else{dog.mode=(!A&&nt>.6&&T>=dog.tapTill)?'sleep':'sit';if(A)dog.dir=1}
+    function drawDog(){
+      var ps=persp(dog.y),dn=dog.mode==='sit'?'dog_sit':dog.mode==='sleep'?'dog_sleep':(Math.floor(T/.17)%2?'dog_walk1':'dog_walk2'),
+        w=(dog.mode==='sit'?236:dog.mode==='sleep'?250:275)*ps*K,im=ART[dn],hop=T<hopTill?-Math.abs(Math.sin((hopTill-T)*9))*18*ps*K:0;
+      if(!ok(dn))return;var h=w*im.naturalHeight/im.naturalWidth,t=tinted(dn);
+      shadowAt(X(dog.x),Y(dog.y),w*.9,nt);
+      c.save();c.translate(X(dog.x),Y(dog.y)+hop);c.scale(dog.dir>0?-1:1,1+(dog.mode==='sleep'?.03:.012)*Math.sin(T*(dog.mode==='sleep'?1.5:2.2)));
+      c.drawImage(im,-w/2,-h,w,h);if(t&&nt>0){c.globalAlpha=nt*.85;c.drawImage(t,-w/2,-h,w,h)}c.restore();
+    }
+    /* ---- the tree of the running session ---- */
+    var hero=null;
+    if(A){var st=stage(A.g),kind=KINDS[A.k%KINDS.length],hh=T0*kind.h*sizeByMin(A.min)*st.f,key=st.a||kind.a;
+      if(lastStage&&lastStage!==key){heroShake=T;burst(HERO.x,HERO.y,hh,st.a?'young':kind.a,10);if(opt.onStage)opt.onStage(key)}
+      lastStage=key;hero={a:key,leaf:st.a?'young':kind.a,h:hh,grown:!st.a,paused:A.paused,away:A.away};
+      if(!A.paused&&Math.random()<dt*(hero.grown?.9:.25))burst(HERO.x,HERO.y,hh,hero.leaf,1);
+    }else lastStage='';
+    function drawHero(){
+      var x=X(HERO.x),y=Y(HERO.y);
+      if(!hero){                                      // nothing growing: a seed waits, softly lit
+        add(spark,x,y-6*K,150*K,60*K,.35+.2*Math.sin(T*2));if(d.placing==null)tree('sprout',x,y+12*K,92*K,0,nt*.7,false,.95);return}
+      var hpx=hero.h*K,pop=Math.max(0,1-(T-heroShake)/.9),lean=swayOf(1.3,hpx,wd,hero.grown?1:1.7)+Math.sin((T-heroShake)*22)*pop*hpx*.03;
+      shadowAt(x,y,Math.max(40*K,hpx*(hero.grown?.75:.4)),nt);
+      add(spark,x,y-hpx*.5,hpx*1.5+40,hpx*1.5+40,(hero.paused?.05:.16)+.05*Math.sin(T*2.4));       // the growing tree glows a little
+      tree(hero.a,x,y+(hero.grown?6:14)*K,hpx*(1+pop*.06),lean,nt*.8,false,1);
+    }
+    /* ---- everything standing on the meadow, far to near, so nearer things cover farther ones ---- */
+    var dogDone=false,heroDone=false,placing=d.placing;
+    for(i=0;i<trees.length;i++){
+      var t=trees[i];
+      if(!dogDone&&dog.y<=t.y){drawDog();dogDone=true}
+      if(!heroDone&&HERO.y<=t.y){drawHero();heroDone=true}
+      var ps=persp(t.y),px=t.x,py=t.y,hp=t.h*ps,isNew=placing!=null&&t.s.id===placing;
+      if(fly&&t.s.id===fly.id){var q2=(T-fly.t)/1.1;if(q2>=1){fly=null}else{var e=sm(q2);px=HERO.x+(t.x-HERO.x)*e;py=HERO.y+(t.y-HERO.y)*e-Math.sin(Math.PI*e)*120;hp=fly.h+(hp-fly.h)*e}}
+      var sx2=X(px),sy2=Y(py),hpx2=hp*K,sk=Math.max(0,1-(T-t.shake)/1.1),lean2=swayOf(t.ph,hpx2,wd,t.grown?1:1.7)+Math.sin((T-t.shake)*20)*sk*hpx2*.045;
+      if(isNew)add(spark,sx2,sy2,hpx2*1.3+60,(hpx2*.35+26),.55+.3*Math.sin(T*4));
+      shadowAt(sx2,sy2,Math.max(10,hpx2*(t.grown?.7:.4)),nt);
+      tree(t.a,sx2,sy2+(t.grown?5:12)*ps*K,hpx2,lean2,nt*.85,t.flip,1);
+      if(t.grown&&t.s.steady&&ps>.3&&Math.random()<dt*.07)burst(t.x,t.y,t.h*ps,t.leaf,1);      // a tree you stayed with keeps shedding
+    }
+    if(!dogDone)drawDog();if(!heroDone)drawHero();
+
+    /* loose leaves and petals ride the wind */
+    parts=parts.filter(function(p){p.t+=dt;if(p.t>p.life)return false;p.x+=(p.vx+(wd-.2)*70+gust*420)*dt;p.y+=(p.vy+Math.sin(T*3+p.ph)*10)*dt;p.r+=p.vr*dt;
+      var z=13*p.s*K+3,a=Math.min(1,p.t*4)*Math.min(1,(p.life-p.t)*1.5);c.save();c.translate(X(p.x),Y(p.y));c.rotate(p.r);c.globalAlpha=a*(1-nt*.35);c.drawImage(p.img,-z/2,-z/2,z,z);c.restore();return true});
+    c.globalAlpha=1;
     /* fireflies at night */
-    if(nt>.6){c.fillStyle='#e2ff9a';flies.forEach(function(f){var x=X(f.x)+Math.sin(T*f.sp+f.ph)*26,y=Y(f.y)+Math.cos(T*f.sp*1.3+f.ph)*12-14,a=(nt-.6)*2.5*Math.max(0,Math.sin(T*1.7+f.ph));c.globalAlpha=a*.3;c.beginPath();c.arc(x,y,3.6,0,6.283);c.fill();c.globalAlpha=a;c.beginPath();c.arc(x,y,1.2,0,6.283);c.fill()});c.globalAlpha=1}
+    if(nt>.55){flies.forEach(function(f){var ps=persp(f.y),x=X(f.x)+Math.sin(T*f.sp+f.ph)*30,y=Y(f.y)+Math.cos(T*f.sp*1.3+f.ph)*14-20*ps,a=(nt-.55)*2.2*Math.max(0,Math.sin(T*1.7+f.ph));
+      add(spark,x,y,(10+18*ps),(10+18*ps),a)})}
   }
 
-  /* ---- touch: lamps tell their story, water ripples, the dog hops ---- */
-  cv.addEventListener('pointerdown',function(e){
-    if(!W)return;var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,best=null,bd=28;
-    if(Math.abs(x-X(dog.x))<120*K&&y>Y(STEP[3]-240)&&y<Y(STEP[3]+40)){hopTill=T+1.4;return}
-    steps.forEach(function(L){var q=Math.hypot(x-X(L.x),y-Y(L.y-30*L.sc));if(q<bd){bd=q;best=L}});
-    river.forEach(function(L){if(L.sc<.3)return;var q=Math.hypot(x-X(L.x),y-Y(L.y));if(q<bd){bd=q;best=L}});
-    if(best){if(opt.onLamp)opt.onLamp(best.s);return}
-    if(y>Y(WATER_FAR)+2&&y<Y(WATER_NEAR))ripples.push({x:x,y:y,t:T,s:.3+.9*(y-Y(WATER_FAR))/(Y(WATER_NEAR)-Y(WATER_FAR))});
+  /* ---- touch ----
+     tap a tree: it shakes and tells its story.  tap the dog: it hops.  tap the grass: the dog comes.
+     swipe: a gust of wind.  while a new tree is being placed, a tap on the meadow moves it there. */
+  var down=null;
+  function local(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  cv.addEventListener('pointerdown',function(e){var p=local(e);down={x:p.x,y:p.y,lx:p.x,sw:false}});
+  cv.addEventListener('pointermove',function(e){
+    if(!down)return;var p=local(e),dx=p.x-down.lx;down.lx=p.x;
+    if(Math.abs(p.x-down.x)>22){down.sw=true;gust=Math.max(-1.3,Math.min(1.3,gust+dx*.012))}
   });
+  function up(e){
+    if(!down||!W){down=null;return}var sw=down.sw,p=down;down=null;if(sw)return;
+    var px=(p.x-x0)/K,py=(p.y-y0)/K,d=src(),i,t;
+    if(d.placing!=null){if(py>HORIZON+20&&opt.onPlace)opt.onPlace(Math.max(30,Math.min(PW-30,px)),Math.max(FIELD_TOP,Math.min(FIELD_BOT,py)));return}
+    var dps=persp(dog.y);
+    if(Math.abs(px-dog.x)<130*dps&&py<dog.y+20&&py>dog.y-260*dps){hopTill=T+1.4;if(opt.onDog)opt.onDog();return}
+    if(d.active){var A=d.active,hh=T0*KINDS[A.k%KINDS.length].h*sizeByMin(A.min)*stage(A.g).f;
+      if(Math.abs(px-HERO.x)<Math.max(60,hh*.4)&&py<HERO.y+20&&py>HERO.y-hh-20){heroShake=T;burst(HERO.x,HERO.y,hh,stage(A.g).a?'young':KINDS[A.k%KINDS.length].a,8);return}}
+    for(i=trees.length-1;i>=0;i--){t=trees[i];var ps=persp(t.y),h=t.h*ps;
+      if(Math.abs(px-t.x)<Math.max(26,h*.36)&&py<t.y+14&&py>t.y-h-8){t.shake=T;burst(t.x,t.y,h,t.leaf,t.grown?9:3);if(opt.onTree)opt.onTree(t.s);return}}
+    if(py>HORIZON+30){dog.tx=Math.max(40,Math.min(PW-40,px));dog.ty=Math.max(FIELD_TOP+40,Math.min(1500,py));dog.tapTill=T+14}
+  }
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){down=null});
   if(window.ResizeObserver)new ResizeObserver(function(){setup()}).observe(cv);else window.addEventListener('resize',setup);
   setup();requestAnimationFrame(frame);
-  return{refresh:setup,stop:function(){dead=true}};
+  return{refresh:setup,stop:function(){dead=true},
+    /* carry a just-finished tree from the front of the meadow to its place */
+    transplant:function(id,h){fly={id:id,t:T,h:h}}};
 }
 
 /* =====================================================================
@@ -562,7 +594,7 @@ function Scene(cv,src,opt){
    Time is always worked out from timestamps, never counted by ticks,
    so a throttled or reloaded page cannot lose or invent minutes.
    ===================================================================== */
-var audio=null,wakeLock=null,brk=null,endArm=0,main=null;
+var audio=null,wakeLock=null,brk=null,endArm=0,main=null,placing=null;   // placing: id of the tree being given a spot
 function elapsed(){var A=S.active;if(!A)return 0;return(A.pAt||Date.now())-A.t0-A.paused}
 function chime(){
   if(!S.set.sound)return;
@@ -578,7 +610,7 @@ function unwake(){try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null}
 function start(){
   try{if(!audio){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC()}if(audio&&audio.state==='suspended')audio.resume()}catch(e){}
   try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(function(){})}catch(e){}
-  S.active={t0:Date.now(),mode:S.set.mode,target:S.set.dur,tag:S.tag,paused:0,pAt:0,away:false,hid:0};
+  S.active={t0:Date.now(),mode:S.set.mode,target:S.set.dur,tag:S.tag,k:S.kind||0,paused:0,pAt:0,away:false,hid:0};
   brk=null;save();wake();show();
 }
 function finish(natural){
@@ -586,23 +618,26 @@ function finish(natural){
   var m=elapsed()/60000;if(A.mode==='timer')m=Math.min(m,A.target);
   S.active=null;unwake();
   if(m<1){save();toast('Under a minute, so nothing was recorded.');show();return}
-  var full=A.mode==='timer'?natural:m>=10,steady=!A.away;
-  var s={id:Date.now().toString(36),t:A.t0,m:Math.round(m*10)/10,tag:A.tag,h:tagHue(A.tag),full:full,steady:steady};
+  var timer=A.mode==='timer',full=timer?natural:m>=10,steady=!A.away,k=A.k||0,name=KINDS[k%KINDS.length].n;
+  /* g: how far the tree got (0..1).  tm: the length the tree was sized for */
+  var g=timer?(natural?1:Math.min(1,m/A.target)):Math.min(1,m/20),tm=timer?A.target:m;
+  var s={id:Date.now().toString(36),t:A.t0,m:Math.round(m*10)/10,tag:A.tag,h:tagHue(A.tag),k:k,g:Math.round(g*1000)/1000,tm:Math.round(tm*10)/10,full:full,steady:steady};
   var before=todayMin();S.sessions.push(s);save();
-  if(natural){chime();try{if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification('Dhyan',{body:'Session complete. Your lamp is lit.',icon:'icon-192.png'})}).catch(function(){})}catch(e){}}
+  if(natural){chime();try{if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(r){r.showNotification('Dhyan',{body:'Session complete. Your tree is planted.',icon:'icon-192.png'})}).catch(function(){})}catch(e){}}
   var title;
-  if(!full&&A.mode==='timer')title=fmtMin(s.m)+' of '+A.target+' kept. A smaller lamp, and it stays lit.';
-  else if(full&&steady)title=fmtMin(s.m)+' added. The flame held steady.';
-  else if(full)title=fmtMin(s.m)+' added. The lamp is lit, without petals this time.';
-  else title=fmtMin(s.m)+' added to your river.';
+  if(timer&&!full)title=fmtMin(s.m)+' of '+A.target+'. A young '+name+' is planted, and it keeps what it grew.';
+  else if(steady)title=fmtMin(s.m)+'. Your '+name+' is grown and planted.';
+  else title=fmtMin(s.m)+'. Your '+name+' is planted.';
   $('#doneTitle').textContent=title;
-  var extra=before<S.set.goal&&todayMin()>=S.set.goal?' Goal reached, so a sky lantern rises tonight.':'';
-  $('#doneText').textContent=S.sessions.length+(S.sessions.length===1?' lamp':' lamps')+' lit in all, '+fmtMin(totalMin())+' of focus. Today: '+fmtMin(todayMin())+'.'+extra;
+  var extra=before<S.set.goal&&todayMin()>=S.set.goal?' Daily goal reached.':'';
+  $('#doneText').textContent=S.sessions.length+(S.sessions.length===1?' tree':' trees')+' in your forest, '+fmtMin(totalMin())+' of focus. Today: '+fmtMin(todayMin())+'.'+extra+' Tap the meadow to move the new tree.';
+  placing=s.id;
   var sug=Math.min(20,Math.max(5,Math.round(s.m/5/5)*5)),bc=$('#brkChips');bc.textContent='';
   [5,10,15,20].forEach(function(n){var b=el('button','chip','Break '+n+' min');b.type='button';if(n===sug)b.setAttribute('aria-pressed','true');
     b.onclick=function(){brk={t0:Date.now(),min:n};$('#brkChips').hidden=true;$('#brkClock').hidden=false;$('#doneBack').textContent='End break';tick()};bc.appendChild(b)});
-  bc.hidden=false;$('#brkClock').hidden=true;$('#doneBack').textContent='Back to the river';
+  bc.hidden=false;$('#brkClock').hidden=true;$('#doneBack').textContent='Done';
   show('done');header();
+  if(main)main.transplant(s.id,T0*KINDS[k%KINDS.length].h*sizeByMin(tm)*stage(g).f);
 }
 function discard(){S.active=null;unwake();save();toast('Discarded. Nothing was recorded.');show()}
 function tick(){
@@ -610,16 +645,16 @@ function tick(){
   if(A){var e=elapsed();
     if(A.mode==='timer'&&e>=A.target*60000){finish(true);return}
     $('#clock').textContent=fmtClock(A.mode==='timer'?A.target*60000-e:e);
-    var sub=$('#fsub');sub.textContent=A.tag+(A.pAt?' · paused':'');
-    if(S.set.steady){if(A.away)sub.appendChild(document.createTextNode(' · no petals this time'));else sub.appendChild(el('b',null,' · flame steady'))}
+    var sub=$('#fsub');sub.textContent=KINDS[(A.k||0)%KINDS.length].n+' · '+A.tag+(A.pAt?' · paused':'');
+    if(S.set.steady&&!A.away)sub.appendChild(el('b',null,' · steady'))
     $('#discard').hidden=e>120000;
   }
   if(brk){var left=brk.min*60000-(Date.now()-brk.t0);$('#brkClock').textContent=fmtClock(left);
-    if(left<=0){brk=null;chime();toast('Break over. Ready for the next lamp?');show()}}
+    if(left<=0){brk=null;chime();toast('Break over. Ready for the next tree?');show()}}
 }
 function checkAway(){
   var A=S.active;if(!A||!A.hid)return;
-  if(S.set.steady&&!A.away&&Date.now()-A.hid>20000){A.away=true;toast('You stepped away, so this lamp gets no petals. It still burns.')}
+  if(S.set.steady&&!A.away&&Date.now()-A.hid>20000){A.away=true;toast('You stepped away. The tree still grows, but it will not count as steady.')}
   A.hid=0;save();
 }
 document.addEventListener('visibilitychange',function(){
@@ -643,7 +678,7 @@ function show(force){
 }
 function tagChip(g){var b=el('button','chip');b.type='button';var d=el('span','dot');d.style.background='hsl('+g.h+',65%,52%)';b.appendChild(d);b.appendChild(document.createTextNode(g.n));return b}
 function idleUI(){
-  var t=S.set.mode==='timer',c=$('#tagChips');
+  var t=S.set.mode==='timer',c=$('#kindChips');
   $('#clock').textContent=t?fmtClock(S.set.dur*60000):'00:00';
   $('#fsub').textContent=t?'':'Open ended. Stop when your mind asks for a break.';
   $('#minus').style.visibility=$('#plus').style.visibility=t?'visible':'hidden';
@@ -651,9 +686,12 @@ function idleUI(){
   /* first chip switches between timer and stopwatch */
   var m=el('button','chip mode',t?'Timer':'Stopwatch');m.type='button';m.setAttribute('aria-label','Mode: '+(t?'timer':'stopwatch')+'. Tap to switch');
   m.onclick=function(){S.set.mode=t?'watch':'timer';save();idleUI()};c.appendChild(m);
+  KINDS.forEach(function(kd,i){var b=el('button','chip');b.type='button';var im=document.createElement('img');im.src='art/'+kd.a+'.webp';im.alt='';b.appendChild(im);b.appendChild(document.createTextNode(kd.n));
+    b.setAttribute('aria-pressed',(S.kind||0)===i);b.onclick=function(){S.kind=i;save();idleUI()};c.appendChild(b)});
+  c=$('#tagChips');c.textContent='';
   S.tags.forEach(function(g){var b=tagChip(g);b.setAttribute('aria-pressed',S.tag===g.n);b.onclick=function(){S.tag=g.n;save();idleUI()};c.appendChild(b)});
 }
-function header(){var n=S.sessions.length;$('#stage').textContent=n?n+(n===1?' lamp':' lamps')+' · '+fmtMin(totalMin()):stageName(0)}
+function header(){var n=S.sessions.length;$('#stage').textContent=n?n+(n===1?' tree':' trees')+' · '+fmtMin(totalMin()):'Plant your first tree'}
 $('#minus').onclick=function(){S.set.dur=Math.max(5,S.set.dur-5);save();idleUI()};
 $('#plus').onclick=function(){S.set.dur=Math.min(180,S.set.dur+5);save();idleUI()};
 /* tapping the clock steps through the usual lengths */
@@ -667,24 +705,26 @@ $('#end').onclick=function(){
   setTimeout(function(){if(S.active&&Date.now()-endArm>=3400)$('#end').textContent='End early'},3600);
 };
 $('#discard').onclick=discard;
-$('#doneBack').onclick=function(){brk=null;show()};
+$('#doneBack').onclick=function(){brk=null;placing=null;show()};
 function mainSrc(){
   var A=S.active,a=null;
   if(A){var e=elapsed(),timer=A.mode==='timer';
-    a={p:timer?Math.min(1,e/(A.target*60000)):Math.min(1,e/2700000),paused:!!A.pAt,away:A.away,type:lampType(timer?A.target:e/60000),hue:tagHue(A.tag)}}
-  return{seed:S.seed,sessions:S.sessions,active:a,goal:S.set.goal,hues:S.tags.map(function(g){return g.h})};
+    /* a stopwatch tree reaches tree form in 20 minutes and then keeps gaining size with the minutes */
+    a={g:timer?Math.min(1,e/(A.target*60000)):Math.min(1,e/1200000),k:A.k||0,min:timer?A.target:Math.max(25,e/60000),paused:!!A.pAt,away:A.away}}
+  return{seed:S.seed,sessions:S.sessions,active:a,placing:placing};
 }
 
 /* =====================================================================
    6. JOURNAL
    ===================================================================== */
+function kindName(s,i){return KINDS[(s.k==null?i:s.k)%KINDS.length].n}       // trees from before kinds existed get one by position
 function todayMin(){var k=dayNum(Date.now());return S.sessions.reduce(function(a,x){return a+(dayNum(x.t)===k?x.m:0)},0)}
 function journal(){
   var tm=todayMin(),goal=S.set.goal,td=dayNum(Date.now()),by={},i;
   S.sessions.forEach(function(x){var k=dayNum(x.t);by[k]=(by[k]||0)+x.m});
   $('#tdMin').textContent=fmtMin(tm);$('#tdGoal').textContent=tm>=goal?'Goal of '+fmtMin(goal)+' reached':fmtMin(goal-tm)+' to your goal of '+fmtMin(goal);
   $('#tdBar').style.width=Math.min(100,tm/goal*100)+'%';
-  $('#stHours').textContent=(Math.round(totalMin()/6)/10)+' h';$('#stLamps').textContent=S.sessions.length;
+  $('#stHours').textContent=(Math.round(totalMin()/6)/10)+' h';$('#stTrees').textContent=S.sessions.length;
   $('#stSteady').textContent=S.sessions.filter(function(x){return x.full&&x.steady}).length;
   $('#stGoals').textContent=Object.keys(by).filter(function(k){return by[k]>=goal}).length;
   var days=[],mx=goal;for(i=6;i>=0;i--){var v=by[td-i]||0;mx=Math.max(mx,v);days.push({n:td-i,v:v})}
@@ -692,15 +732,15 @@ function journal(){
   days.forEach(function(o,ix){var c=el('div','d'+(o.v>=goal?' hit':'')+(ix===6?' now':''));c.appendChild(el('span',null,o.v?Math.round(o.v):''));
     var b=el('i');b.style.height=Math.max(2,o.v/mx*100)+'%';c.appendChild(b);c.appendChild(el('span',null,'SMTWTFS'[new Date(o.n*864e5).getUTCDay()]));w.appendChild(c)});
   var lit=0;for(i=0;i<30;i++)if(by[td-i])lit++;
-  $('#grown').textContent='Minutes per day. A filled bar means the goal was met. You lit lamps on '+lit+' of the last 30 days.';
+  $('#grown').textContent='Minutes per day. A filled bar means the goal was met. You planted on '+lit+' of the last 30 days.';
   var tg={},tmx=1;S.sessions.forEach(function(x){if(dayNum(x.t)>=td-6){tg[x.tag]=(tg[x.tag]||0)+x.m;tmx=Math.max(tmx,tg[x.tag])}});
   var bt=$('#byTag');bt.textContent='';var keys=Object.keys(tg).sort(function(a,b){return tg[b]-tg[a]});
   if(!keys.length)bt.appendChild(el('p','note','No sessions in the last 7 days yet.'));
   keys.forEach(function(k){var r=el('div','tagrow');r.appendChild(el('span',null,k));var b=el('div','bar'),f=el('i');f.style.width=tg[k]/tmx*100+'%';f.style.background='hsl('+tagHue(k)+',65%,52%)';b.appendChild(f);r.appendChild(b);r.appendChild(el('span',null,fmtMin(tg[k])));bt.appendChild(r)});
   var h=$('#hist');h.textContent='';var list=S.sessions.slice(-40).reverse();
-  if(!list.length)h.appendChild(el('li',null,'Your first session will appear here as a lamp.'));
-  list.forEach(function(x){var li=el('li'),a=el('div');a.appendChild(document.createTextNode(x.tag));
-    if(x.full&&x.steady)a.appendChild(el('span','pill steady','steady'));else if(!x.full)a.appendChild(el('span','pill','short'));
+  if(!list.length)h.appendChild(el('li',null,'Your first session will appear here as a tree.'));
+  list.forEach(function(x,ix){var li=el('li'),a=el('div');a.appendChild(document.createTextNode(kindName(x,S.sessions.length-1-ix)+' · '+x.tag));
+    if(x.full&&x.steady)a.appendChild(el('span','pill steady','steady'));else if(!x.full)a.appendChild(el('span','pill','young'));
     a.appendChild(el('small',null,fmtWhen(x.t)));li.appendChild(a);li.appendChild(el('span','m',fmtMin(x.m)));
     var b=el('button','x','Remove');b.type='button';
     b.onclick=function(){if(b.classList.contains('sure')){S.sessions=S.sessions.filter(function(y){return y.id!==x.id});save();journal();header()}
@@ -754,7 +794,7 @@ function offerRestore(txt){
   var box=$('#bkConfirm'),o;box.textContent='';try{o=JSON.parse(txt)}catch(e){o=null}
   var d=o&&(o.app==='dhyan'||o.app==='akshay')?adopt(o.data):null;box.hidden=false;
   if(!d){box.textContent='That is not a Dhyan backup. Choose a file named dhyan-backup with a date.';return}
-  box.appendChild(el('p',null,'Replace what is on this phone with the backup from '+new Date(o.exported).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' ('+d.sessions.length+' lamps, '+fmtMin(d.sessions.reduce(function(a,x){return a+x.m},0))+')?'));
+  box.appendChild(el('p',null,'Replace what is on this phone with the backup from '+new Date(o.exported).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' ('+d.sessions.length+' trees, '+fmtMin(d.sessions.reduce(function(a,x){return a+x.m},0))+')?'));
   var r=el('div','row'),y=el('button','primary','Replace'),n=el('button','ghost','Cancel');y.type=n.type='button';
   y.onclick=function(){d.active=null;d.lastBackup=Date.now();S=d;save();box.hidden=true;settings();header();show();toast('Backup restored.')};
   n.onclick=function(){box.hidden=true};r.appendChild(y);r.appendChild(n);box.appendChild(r);
@@ -763,14 +803,14 @@ $('#bkFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;va
 $('#bkPaste').onclick=function(){offerRestore($('#bkText').value)};
 
 /* =====================================================================
-   9. EXAMPLE RIVER (shown until three real lamps exist)
+   9. EXAMPLE FOREST (shown until three real trees exist)
    ===================================================================== */
 var exScene=null;
 $('#exBtn').onclick=function(){
   $('#ex').hidden=false;
   var R=rng(S.seed+7),now=Date.now(),list=[],hues=S.tags.map(function(g){return g.h}),d,k,n;
-  for(d=70;d>=0;d--){n=d===0?5:Math.floor(R()*5);for(k=0;k<n;k++)list.push({t:now-d*864e5-k*60000,m:[25,45,45,60,90,120][Math.floor(R()*6)],tag:'Example',h:hues[Math.floor(R()*hues.length)],full:R()>.12,steady:R()>.3})}
-  exScene=Scene($('#exCv'),function(){return{seed:S.seed,sessions:list,active:null,goal:180,hues:hues}},{onLamp:function(){toast('This is an example lamp.')}});
+  for(d=70;d>=0;d--){n=d===0?5:Math.floor(R()*5);for(k=0;k<n;k++){var mm=[25,45,45,60,90,120][Math.floor(R()*6)],fu=R()>.14;list.push({id:'x'+d+'_'+k,t:now-d*864e5-k*60000,m:mm,tm:mm,tag:'Example',h:hues[0],k:Math.floor(R()*KINDS.length),g:fu?1:.05+R()*.4,full:fu,steady:R()>.3})}}
+  exScene=Scene($('#exCv'),function(){return{seed:S.seed,sessions:list,active:null,placing:null}},{onTree:function(){toast('This is an example tree.')}});
 };
 $('#exClose').onclick=function(){$('#ex').hidden=true;if(exScene){exScene.stop();exScene=null}};
 
@@ -791,7 +831,8 @@ header();show();
 main=Scene($('#cv'),mainSrc,{
   onEnv:function(env){document.documentElement.setAttribute('data-sky',env.night>.5?'night':'day')},
   onLayout:function(g){$('#float').style.top=g.clockY+'px'},
-  onLamp:function(s){toast(s.tag+' · '+fmtMin(s.m)+' · '+fmtWhen(s.t)+(s.full&&s.steady?' · steady flame':s.full?'':' · short'))}
+  onTree:function(s){var i=S.sessions.indexOf(s);toast(kindName(s,i)+' · '+s.tag+' · '+fmtMin(s.m)+' · '+fmtWhen(s.t)+(s.full&&s.steady?' · steady':s.full?'':' · young'))},
+  onPlace:function(px,py){S.sessions.forEach(function(x){if(x.id===placing){x.px=Math.round(px);x.py=Math.round(py)}});save();main.refresh()}
 });
 setInterval(tick,500);
 })();

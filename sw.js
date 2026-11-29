@@ -9,8 +9,8 @@
  *
  * Releasing: bump CACHE whenever a file in SHELL changes its name or is removed.
  */
-const CACHE = 'dhyan-v3';
-const ART = ['morn', 'eve', 'night', 'diya', 'bowl', 'tall', 'flame', 'ring', 'float', 'lantern', 'boat', 'lotus',
+const CACHE = 'dhyan-v4';
+const ART = ['day', 'night', 'sprout', 'sapling', 'young', 'neem', 'gulmohar', 'amaltas', 'banyan',
   'dog_sit', 'dog_sleep', 'dog_walk1', 'dog_walk2'].map((n) => './art/' + n + '.webp');
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', ...ART];
 

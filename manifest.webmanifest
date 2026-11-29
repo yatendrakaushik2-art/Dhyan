@@ -1,13 +1,13 @@
 {
   "name": "Dhyan",
   "short_name": "Dhyan",
-  "description": "A focus timer where every session lights a lamp on a river. No ads, no account, saved on your phone.",
+  "description": "A focus timer where every session grows a tree in your own forest. No ads, no account, saved on your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#070d1c",
-  "theme_color": "#070d1c",
+  "background_color": "#0b1a2b",
+  "theme_color": "#0b1a2b",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

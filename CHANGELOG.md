@@ -2,6 +2,29 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 3.0.0 (2026-11-30)
+
+Back to trees, with the loop that makes a focus app work: grow one thing, plant it, watch the forest fill.
+
+### Added
+- Four kinds of tree to choose from: Neem, Gulmohar, Amaltas, Banyan.
+- Continuous growth through the session: sprout, sapling, young tree, then the chosen tree getting larger every second.
+- A meadow that becomes the forest. Finished trees are carried to their place, and a tap chooses the spot.
+- Wind: the painted grass moves in strips, big trees bend in slices from a rooted trunk, far trees lean.
+- Leaves and petals clipped from each tree's own crown, shed by steady trees, by the growing tree and when a tree is tapped.
+- Touch: tap a tree to shake it, tap the grass to call the dog, swipe for a gust of wind.
+- Depth sorting, so the dog walks in front of and behind trees.
+- Cloud shadows by day, fireflies by night, warm band of light at dawn and dusk.
+- Session fields `k` (kind), `g` (growth), `tm` (sized-for minutes), `px`, `py` (chosen spot).
+
+### Changed
+- Paintings: a meadow by day and by night replaces the ghat.
+- Stopping early now plants whatever has grown, at that size.
+- Icon and wording throughout: trees and forest instead of lamps and river.
+
+### Removed
+- The river ghat, lamps, marigold rings, lanterns, boat, lotus and flags, with their art.
+
 ## 2.2.0 (2026-11-30)
 
 Refinement pass after the first run on a real phone.
