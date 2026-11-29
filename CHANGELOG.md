@@ -2,6 +2,27 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 4.0.0 (2026-11-30)
+
+A plain Pomodoro timer. The trees, the forest, the dog and all artwork are gone.
+
+### Added
+- Pomodoro cycle: focus, short break, long break after every fourth focus, with all four lengths adjustable and an option to run on by itself.
+- Retro display: seven-segment digits drawn in SVG, progress blocks, round markers. Putty case by day, amber backlight at night, with a manual switch.
+- Sound tab: sixteen synthesised ambient sounds that can be mixed (Rain, Thunderstorm, River, Ocean waves, Waterfall, Wind, Early morning, Late night, Jungle, Cafe, Fireplace, Fan, Train, Brown, Pink and White noise), and the core of the Naad app: any frequency, solfeggio presets, binaural beats.
+- "Only during focus": the sound mix follows the timer.
+- `sounds.js`, a sound engine shared with the Naad repository.
+- Journal: sessions today, and for each subject how many times and how long it was studied over 7 days, 30 days or all time.
+
+### Changed
+- Stop saves the minutes done. Skip moves to the next phase.
+- Backup `version` is now 3. Older backups still restore, and old sessions stay in the journal.
+- Service worker cache v5.
+
+### Removed
+- Grow and Forest screens, the scene renderer, every painting and cut-out, `docs/ART.md`, `tools/cut_art.py`.
+- The steady rule and away detection.
+
 ## 3.1.1 (2026-11-30)
 
 ### Changed

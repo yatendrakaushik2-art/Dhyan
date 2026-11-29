@@ -4,15 +4,13 @@
  * Strategy
  *   - The page itself (navigation requests): network first, so a new release
  *     shows up on the next open. Falls back to the cached copy when offline.
- *   - Everything else (icons, manifest, fonts): cache first, refreshed in the
- *     background.
+ *   - Everything else (sounds.js, icons, manifest, fonts): cache first, refreshed
+ *     in the background.
  *
  * Releasing: bump CACHE whenever a file in SHELL changes its name or is removed.
  */
-const CACHE = 'dhyan-v4';
-const ART = ['day', 'night', 'sprout', 'sapling', 'young', 'neem', 'gulmohar', 'amaltas', 'banyan',
-  'dog_sit', 'dog_sleep', 'dog_walk1', 'dog_walk2'].map((n) => './art/' + n + '.webp');
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', ...ART];
+const CACHE = 'dhyan-v5';
+const SHELL = ['./', './index.html', './sounds.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

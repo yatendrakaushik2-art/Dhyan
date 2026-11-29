@@ -1,16 +1,16 @@
 # Dhyan
 
-A focus timer where every session grows a tree, and the trees become your own forest.
+A plain Pomodoro timer with a study journal and background sounds.
 
 Live app: https://yatendrakaushik2-art.github.io/Dhyan/
 
-Dhyan is a personal, single-user web app. It installs to a phone home screen, works offline, has no ads, no account and no server. All data stays in the browser on the device.
+Dhyan is a personal, single-user web app. It installs to a phone home screen, works offline, has no ads, no account and no server. All data stays in the browser on the device. There is no artwork: the whole look is one liquid-crystal display and a few keys, like a 1980s desk timer.
 
 ## Contents
 
-1. [The idea](#the-idea)
-2. [Features](#features)
-3. [How a session is scored](#how-a-session-is-scored)
+1. [What it does](#what-it-does)
+2. [The Pomodoro cycle](#the-pomodoro-cycle)
+3. [Sound](#sound)
 4. [Project layout](#project-layout)
 5. [Architecture](#architecture)
 6. [Data model](#data-model)
@@ -19,69 +19,52 @@ Dhyan is a personal, single-user web app. It installs to a phone home screen, wo
 9. [Releasing](#releasing)
 10. [Design decisions](#design-decisions)
 11. [Known limits](#known-limits)
+12. [History](#history)
 
-## The idea
+## What it does
 
-The scene is a painted meadow. It follows the real clock: day, dusk, night, dawn.
-
-The app has two scenes, kept apart on purpose so that neither is crowded.
-
-1. **Grow screen.** Before a session it is only the meadow, the dog sitting on the path, the time and one button, with the wind moving the grass and blowing a leaf across now and then. Three pills set the kind of tree (Neem, Gulmohar, Amaltas, Banyan), the subject, and timer or stopwatch. Each pill steps to its next value when tapped.
-2. **Grow.** Press Plant and a seed sprouts, becomes a sapling, a young tree, then the tree you chose. It keeps growing for the whole session and bends in the wind while it does.
-3. **Plant.** When the session ends the tree goes to your forest. "See it in your forest" opens the Forest tab, the tree flies in, and a tap on the meadow moves it to the spot you want.
-4. **Forest tab.** Every tree you ever grew stands there, swaying. The count is at the top.
-
-| Detail | Rule |
+| Tab | Purpose |
 | --- | --- |
-| Tree size | Longer session, bigger tree. 25 minutes is a small tree, 2 hours is full size |
-| Stopping early | Whatever has grown is planted (a sprout, a sapling, a young tree). Nothing dies |
-| Steady | A tree you never left keeps shedding leaves or petals on the wind |
-| The dog | Zorro sits beside the tree while it grows, wanders by day, sleeps at night |
+| Timer | The display, a subject key, a focus-length key, Start, Stop, Skip and a sound switch |
+| Sound | Sixteen ambient sounds that can be mixed, plus a tone or binaural beat at any frequency |
+| Journal | Today against the daily goal, 7 day chart, how many times and how long each subject was studied, every session |
+| Setup | Timer lengths, daily goal, display, beep, subjects, backup and restore |
 
-Touch in the forest: tap a tree and it shakes loose some leaves and tells you its session. Tap the grass and the dog comes. Tap the dog and it hops. Swipe across the meadow for a gust of wind.
+## The Pomodoro cycle
 
-## Features
+Focus, short break, focus, short break ... and a long break after every fourth focus. All four numbers can be changed in Setup. The defaults are 25, 5, 15 and 4.
 
-- Timer (5 to 180 min) and open-ended stopwatch
-- Pause, discard within the first 2 minutes, two-tap confirmation to end early
-- Four kinds of tree, subjects with their own colour
-- Daily goal, 7 day chart, per-subject totals, full session list with remove
-- A study day runs 4 am to 4 am, so late-night sessions count with the day they belong to
-- Break timer after each session, with a suggested length
-- A running session survives reload, crash or the phone killing the tab
-- End chime, vibration and (when allowed) a notification
-- Screen wake lock while a session runs
-- Backup to a JSON file or to text, and restore from either
-- Installable PWA, fully offline after first load
+| Key | What it does |
+| --- | --- |
+| Start | Starts the phase shown. While running it reads Pause, while paused it reads Resume |
+| Stop | Ends the phase. A focus of at least one minute is saved to the journal as a short session |
+| Skip | Moves to the next phase. A running focus is saved first, as with Stop |
+| Subject | Steps to the next subject. Changing it mid-focus relabels that session |
+| Focus | Steps through 25, 30, 45, 50, 60 and 90 minutes. Any other length can be typed in Setup |
 
-## How a session is scored
+When a phase runs out the app beeps three times, buzzes, and (if allowed) shows a notification. With "Run on by itself" switched on, the next phase starts without a tap.
 
-| Field | Meaning | Rule |
-| --- | --- | --- |
-| `m` | minutes of focus | Elapsed time minus pauses. A timer session is capped at its target |
-| `tm` | minutes the tree is sized for | Timer: the target. Stopwatch: `m` |
-| `g` | growth, 0 to 1 | Timer: `m / target`. Stopwatch: `m / 20`, capped at 1 |
-| `k` | kind of tree | Index into `KINDS` |
-| `full` | finished | Timer: reached the target. Stopwatch: ran 10 minutes or more |
-| `steady` | never left | The app was never hidden for more than 20 seconds while running |
-| `px`, `py` | chosen spot | Only present if the user tapped a spot. Otherwise the tree is placed automatically |
+The small squares at the top right of the display are the rounds: one fills in for each focus finished before the next long break. The row of blocks under the digits is progress through the current phase. Up to 99:59 the digits read minutes and seconds. Above that they read hours and minutes.
 
-A session is recorded only if `m` is at least 1 minute.
+A study day runs 4 am to 4 am, so a session after midnight counts with the evening it belongs to.
 
-Time is always derived from timestamps (`Date.now() - t0 - paused`), never from counting ticks. A throttled background tab cannot lose or invent minutes.
+## Sound
 
-What a tree looks like comes from two functions in section 3:
+The Sound tab holds a mix and one switch. Choose any number of ambient sounds and, if wanted, a tone. "Play sound" plays the mix. The same switch is on the Timer tab.
 
-- `stage(g)` picks the piece (sprout, sapling, young, or the chosen kind) and its height as a share of the final height.
-- `sizeByMin(tm)` gives the final height as a share of `T0`, the height of a full two hour tree.
+- **Ambience:** Rain, Thunderstorm, River, Ocean waves, Waterfall, Wind, Early morning, Late night, Jungle, Cafe, Fireplace, Fan, Train, Brown noise, Pink noise, White noise.
+- **Tone:** any frequency from 1 to 20000 Hz, the traditional solfeggio presets, and binaural beats (delta to gamma). This is the core of the separate [Naad](https://github.com/yatendrakaushik2-art/naad) app.
+- **Only during focus:** the mix starts with each focus session and stops for breaks.
+
+Sound is independent of the timer. It can play with no timer running, and the timer can run in silence.
+
+Every sound is synthesised in the browser by `sounds.js`. There are no audio files. They mask noise well, but they are not recordings, and the cafe in particular is an approximation.
 
 ## Project layout
 
 ```
-index.html            The whole app: markup, styles and script in one file
-art/                  Paintings and cut-out pieces (WebP). See docs/ART.md
-docs/ART.md           What each art file is, where it is placed, how it was made
-tools/cut_art.py      Turns the original artwork into the files in art/
+index.html            The app: markup, styles and script
+sounds.js             The sound engine. The same file is used by the Naad app
 sw.js                 Service worker: offline cache and install support
 manifest.webmanifest  PWA manifest (name, colours, icons)
 icon-192.png          App icon
@@ -90,71 +73,51 @@ README.md             This file
 CHANGELOG.md          Release history
 ```
 
-There is no build step and no dependency to install. `tools/cut_art.py` is only needed when the artwork changes. The only outside request is Google Fonts, and the app falls back to system fonts when offline.
+There is no build step and nothing to install. The only outside request is one Google Font (IBM Plex Mono), and the app falls back to the system monospace font when offline.
+
+`sounds.js` is shared with Naad by copying. When it changes here, copy it to the Naad repository as well (and the other way round), then bump the cache name in both `sw.js` files.
 
 ## Architecture
 
-`index.html` holds one script, split into ten numbered sections. Each section starts with a banner comment.
+`index.html` holds one script in eleven numbered sections. Each starts with a banner comment.
 
 | # | Section | Responsibility |
 | --- | --- | --- |
 | 1 | State | The single state object `S`, load, save, migration (`adopt`) |
-| 2 | Helpers | Seeded random numbers, date and time formatting |
-| 3 | Scene | `Scene(canvas, src, opt)`: the meadow, the trees, the dog, all motion and touch |
-| 4 | Session engine | Start, pause, finish, away detection, chime, wake lock |
-| 5 | Grow screen | The floating clock, the three pills and the control sheet in its three states: idle, running, done |
-| 6 | Journal | Today, totals, 7 day chart, subjects, session list |
-| 7 | Settings | Goal, rules, subjects |
-| 8 | Backup and restore | File and text export, validated import |
-| 9 | Example forest | A generated 140 hour forest shown to new users |
-| 10 | Navigation, install, boot | The four tabs (`go`), the lazily created forest scene, install prompt, service worker registration |
+| 2 | Helpers | Date and time formatting, the 4 am day boundary (`dayNum`) |
+| 3 | Display | The seven-segment digits, built once as SVG polygons and lit by class (`showDigits`, `showTime`) |
+| 4 | Sound | One `AudioContext`, the chosen mix, the play switch (`soundOn`, `soundOff`, `applySound`), the beep |
+| 5 | Timer engine | `startKey`, `stopKey`, `skipKey`, `complete`, `advance`, `record` |
+| 6 | Timer screen | `timerUI` and the key handlers |
+| 7 | Sound screen | `soundUI` and its handlers |
+| 8 | Journal | Today, totals, 7 day chart, by-subject table, session list |
+| 9 | Setup | Timer lengths, theme, subjects |
+| 10 | Backup and restore | File and text export, validated import |
+| 11 | Navigation, install, boot | Tabs (`go`), install prompt, service worker, media keys |
 
-### The scene
+### Time keeping
 
-`Scene` knows nothing about timers. It calls `src()` every frame and draws what it gets back:
+A running phase is `S.pomo.run = {t0, paused, pAt, target, tag}`. Elapsed time is always `(pAt || now) - t0 - paused`. Nothing is counted by ticks, so a throttled background tab, a reload or a crash cannot lose or invent minutes. `S.pomo` is saved on every change, so a timer survives the page being closed.
+
+`tick` runs four times a second. It only checks whether the target has been reached and repaints the digits.
+
+### The display
+
+Each digit is seven SVG polygons (segments a to g). `SEGS` maps a digit to the segments that light. Unlit segments keep a faint fill, as on a real LCD. The colon blinks once a second while a timer runs. Colours come from CSS variables, so the same markup is a grey-green display by day and an amber backlit one at night.
+
+### The sound engine (`sounds.js`)
 
 ```js
-{ seed, sessions, active, placing }
-// active:  { g, k, min, paused, away, done } for the running (or just finished) session, or null
-// placing: id of the tree that may still be moved, or null
+NaadSound.SCENES                // [{id, name}]
+NaadSound.create(ctx, dest)     // mixer: set(id, level), level(id), active(), stopAll()
+NaadSound.createTone(ctx, dest) // set({freq, beat, vol}), on(bool)
+NaadSound.output(ctx)           // limiter in front of the speakers
+NaadSound.keepAlive()           // silent looping audio that keeps sound alive with the screen off
 ```
 
-There are two instances, chosen by `opt.mode`:
+Steady parts of a sound are looping noise buffers (white, pink, brown) shaped by filters and slow oscillators. Events such as raindrops, thunder, birds, crickets and rail joints are short one-shot nodes. `k.every(fn)` schedules them about a second ahead on the audio clock, so they stay in time when the browser throttles JavaScript timers.
 
-| Mode | Used by | Draws |
-| --- | --- | --- |
-| `home` | Grow screen | The dog on the path. During a session, the growing tree (30% larger, kept inside the frame by `heroOf`) with the dog beside it. No planted trees |
-| `forest` | Forest tab, example forest | Every planted tree, the dog wandering. No growing tree |
-
-It reports back through `opt`: `onTree(session)`, `onPlace(x, y)`, `onEnv(env)`, `onLayout({clockY})`.
-
-The artwork is painted, not drawn by code. Rendering is split in two for speed:
-
-- **Static layer** (`paintStatic`): the two meadow paintings cross-faded for the current hour (`envAt`), plus a warm band along the hills at dawn and dusk. Painted to an offscreen canvas at most once a minute.
-- **Dynamic layer** (`frame`): everything that moves. About 30 frames per second, stopped when the tab is hidden, 2 frames per second when the system asks for reduced motion.
-
-How the life is made:
-
-| Effect | Technique |
-| --- | --- |
-| Wind in the grass | The meadow part of the static layer is redrawn as 46 thin strips, each sliding sideways on a travelling sine wave |
-| Trees bending | A big tree is drawn in 12 to 18 horizontal slices. Each slice slides further the higher it is (`up^1.7`), so the trunk stays rooted and the crown bends. Small far trees use a single sheared draw |
-| Growth | Height comes from `stage(g) * sizeByMin(min)`, recomputed every frame, so the tree grows continuously. A change of piece triggers a small shake and a burst of leaves |
-| Leaves and petals | `leafChips` clips six small scraps out of each tree's own crown. They are the particles, so Gulmohar sheds red and Amaltas sheds yellow |
-| Depth | `persp(y)` scales everything by its ground line. Trees, the dog and the growing tree are drawn far to near in one pass, so the dog can walk behind a tree |
-| Night | Pieces get a moonlit copy (`tinted`) blended in by the night amount. Stars, moon, shooting stars and fireflies are light drawn by code |
-| Gust | A swipe adds to `gust`, which decays each frame and feeds the grass, the trees and the leaves |
-| Transplant | `transplant(id, height)` flies the finished tree from the front to its spot over 1.1 s |
-
-All positions are written in pixels of the original paintings (941 x 1672) and converted with `X()` and `Y()`. The painting covers the width of the screen and stands on its bottom edge, so a shorter screen shows less sky, never less meadow.
-
-Everything random in the scene comes from `rng(seed)`. The seed is created once per device, so trees never shuffle between visits.
-
-### Where trees stand (`layout`)
-
-- A tree with `px, py` stands where the user put it.
-- Otherwise it is scattered by a low-discrepancy sequence over the planting band, pushed off the footpath (`pathX`) and kept clear of the front where the next tree grows.
-- At most the 320 most recent trees are drawn. All sessions still count in the totals.
+Each sound has a loudness trim (`TRIM`) set by measurement, so all sixteen sit at a similar level for the same slider position. The header comment in `sounds.js` explains how to add a sound.
 
 ## Data model
 
@@ -162,72 +125,66 @@ State is one JSON object in `localStorage` under the key `dhyan.v1`.
 
 ```js
 {
-  v: 2,                       // schema version
-  seed: 123456789,            // per-device seed for the scene
+  v: 3,                       // schema version
   born: 1764441000000,        // first run, ms
   sessions: [
-    { id, t, m, tm, tag, h, k, g, full, steady, px, py }
-    // id: string, t: start time in ms, tag: subject name, h: subject hue.
-    // The rest are in the scoring table above. px and py are optional.
+    { id, t, m, tm, tag, h, full }
+    // t: start time in ms, m: minutes of focus, tm: target minutes,
+    // tag: subject, h: its hue at the time, full: ran to the end
   ],
   tags: [{ n: 'Study', h: 200 }],
   tag: 'Study',               // selected subject
-  kind: 0,                    // selected kind of tree
-  set: { goal: 240, steady: true, sound: true, awake: true, dur: 45, mode: 'timer' },
-  active: null,               // running session, or null
-  lastBackup: 0               // ms
+  set:  { focus: 25, short: 5, long: 15, every: 4, auto: false, goal: 240, sound: true, awake: true, theme: 'auto' },
+  pomo: { phase: 'focus', round: 1, run: null },
+  snd:  { toneOn: false, freq: 528, bin: false, beat: 10, tvol: 0.5, amb: { rain: 1 }, avol: 0.55, focusOnly: false },
+  lastBackup: 0
 }
 ```
 
-`adopt()` is the single place where older or imported data is brought up to the current shape. Sessions saved before kinds existed have no `k` or `g`: they are drawn as full trees (`g = 1`, or 0.5 if ended early) with a kind chosen by their position. Add new migrations there.
+`adopt()` is the single place where older or imported data is brought up to this shape. Sessions recorded by the earlier tree and lamp versions are kept as they are. Their extra fields (`k`, `g`, `steady`, `px`, `py`) are ignored.
 
 ## Backup format
 
 ```json
-{ "app": "dhyan", "version": 2, "exported": "2026-11-30T00:00:00.000Z", "data": { } }
+{ "app": "dhyan", "version": 3, "exported": "2026-11-30T00:00:00.000Z", "data": { } }
 ```
 
-`data` is the state object with `active` set to `null`. Restore validates `app` and the shape of `data`, shows what will be replaced, and asks before replacing. Backups made under the earlier app name (`akshay`) are still accepted.
+`data` is the state object with no timer running. Restore validates `app` and the shape of `data`, shows what will be replaced, and asks first. Backups from every earlier version are accepted.
 
 Backup files belong in Google Drive under `App Backups/Dhyan`.
 
 ## Running and testing locally
 
-Open `index.html` in a browser. That is enough for everything except install and offline, which need HTTPS (GitHub Pages provides it).
+Open `index.html` in a browser. Install and offline need HTTPS, which GitHub Pages provides.
 
-Development hook: add `#h=<hour>` to the URL to force the time of day without changing the device clock.
-
-```
-index.html#h=9      day
-index.html#h=18.4   dusk
-index.html#h=0.5    night
-```
-
-To see a full forest without real data, use the "See it after 140 hours" button (shown until three sessions exist).
+To test a full cycle quickly, set Focus and Short break to 1 minute in Setup and switch on "Run on by itself".
 
 ## Releasing
 
 1. Change the files.
-2. If a file listed in `SHELL` in `sw.js` was added, renamed or removed, update the list and bump `CACHE`.
-3. Add an entry to `CHANGELOG.md`.
-4. Commit and push to `main`. GitHub Pages serves the `main` branch root.
+2. If a file in `SHELL` in `sw.js` was added, renamed or removed, update the list and bump `CACHE`.
+3. If `sounds.js` changed, copy it to the Naad repository and release that too.
+4. Add an entry to `CHANGELOG.md`.
+5. Commit and push to `main`. GitHub Pages serves the `main` branch root.
 
 Installed copies pick up a new release the next time they are opened with a connection, because the page is fetched network-first.
 
 ## Design decisions
 
-- **Painted art, coded motion.** Code-drawn shapes looked flat. Paintings give the look, code gives the life.
-- **Two calm screens instead of one busy one.** Version 3.0 put the growing tree, the whole forest, the dog and three rows of chips on one screen, and it felt cluttered. Growing and collecting are separate moments, so they get separate screens.
-- **The loop comes first.** Watch one thing grow, place it, see the collection. Earlier versions had a pretty scene and no loop, and felt empty.
-- **No punishment.** Focus apps that destroy progress on a slip create guilt and get abandoned. Here a slip only withholds a reward, and an early stop still plants something.
-- **No streak counter.** The journal reports "planted on N of the last 30 days" instead of a streak that can break.
-- **One file, no build.** The app is small and personal. One file can be read top to bottom and deployed by copying it.
-- **Local only.** No account and no sync means no server to pay for and nothing to leak. The cost is that backup is manual.
+- **A tool, not a toy.** Earlier versions grew trees and lit lamps. They were pleasant to look at and kept getting redesigned instead of used. The timer is now the whole product.
+- **No artwork.** The look is type, a seven-segment display and physical-looking keys. Nothing to load, nothing to tire of.
+- **Synthesised sound.** No audio files means a tiny app that works offline with no licences to track. The cost is realism.
+- **Sound and timer are separate.** Either works without the other. One optional switch links them.
+- **No streaks, no penalties.** The journal counts what was done. Stopping early still saves the minutes.
+- **Local only.** No account and no sync. Backup is a file the user keeps.
 
 ## Known limits
 
-- A web app cannot block other apps. Dhyan can only notice that it was left.
-- Locking the phone looks the same to a web page as switching apps. The wake lock keeps the screen on to avoid that. If the browser refuses the wake lock, turn off the steady rule or keep the screen on yourself.
-- Background timers are throttled by mobile browsers, so the end chime can be late if the app is not on screen. The recorded time is still exact.
-- Clearing browser data for the site erases the forest. Keep backups.
-- There is one walking pose pair for the dog and one piece per kind of tree, so close up the motion is a bend and a sway, not frame-by-frame animation.
+- Mobile browsers throttle background pages, so the end beep can be late if the app is not on screen. The recorded time is still exact. Playing a sound keeps the page alive and makes the beep punctual.
+- Binaural beats need headphones. Phone speakers cannot reproduce tones much below 150 Hz.
+- The ambient sounds are synthesised, not recorded.
+- Clearing browser data for the site erases the journal. Keep backups.
+
+## History
+
+Versions 1 to 3 were focus timers built around a growing tree, then a river of lamps, then a painted forest. Version 4 removed all of that. The git history and `CHANGELOG.md` keep the record.
