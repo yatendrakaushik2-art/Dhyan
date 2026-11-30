@@ -2,6 +2,20 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 4.1.0 (2026-11-30)
+
+Recorded sounds.
+
+### Added
+- Recordings on the Sound tab: 81 recorded sounds in seven groups (Nature, Rain, Animals, Places, Urban, Transport, Things), from the [Moodist](https://github.com/remvze/moodist) sound library. They mix with the synthesised Ambience sounds and the tone.
+- `recordings.js`: the list of recordings, their loudness trims and the player.
+- `sounds/`: the mp3 files and `CREDITS.md` with their licences.
+- A recording downloads when first played and is then kept for offline use in its own cache (`dhyan-audio-v1`), which releases do not clear.
+
+### Changed
+- Service worker cache v6.
+- The repository is now about 100 MB. The installed app is unchanged in size until recordings are played.
+
 ## 4.0.0 (2026-11-30)
 
 A plain Pomodoro timer. The trees, the forest, the dog and all artwork are gone.

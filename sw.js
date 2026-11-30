@@ -4,13 +4,18 @@
  * Strategy
  *   - The page itself (navigation requests): network first, so a new release
  *     shows up on the next open. Falls back to the cached copy when offline.
- *   - Everything else (sounds.js, icons, manifest, fonts): cache first, refreshed
- *     in the background.
+ *   - Recordings (sounds/**.mp3): cache first, never refreshed. They are kept in
+ *     their own cache, AUDIO, so a release does not throw away what the phone has
+ *     already downloaded. A recording is stored the first time it is played.
+ *   - Everything else (sounds.js, recordings.js, icons, manifest, fonts): cache
+ *     first, refreshed in the background.
  *
  * Releasing: bump CACHE whenever a file in SHELL changes its name or is removed.
+ * Bump AUDIO only if an existing mp3 is replaced by different audio under the same name.
  */
-const CACHE = 'dhyan-v5';
-const SHELL = ['./', './index.html', './sounds.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'dhyan-v6';
+const AUDIO = 'dhyan-audio-v1';
+const SHELL = ['./', './index.html', './sounds.js', './recordings.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -19,7 +24,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -27,6 +32,19 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+
+  if (/\/sounds\/.+\.mp3$/.test(new URL(req.url).pathname)) {
+    e.respondWith(
+      caches.open(AUDIO).then(async (cache) => {
+        const hit = await cache.match(req.url);
+        if (hit) return hit;
+        const res = await fetch(req.url);
+        if (res.status === 200) cache.put(req.url, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
 
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {

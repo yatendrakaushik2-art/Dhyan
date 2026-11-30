@@ -98,6 +98,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 6px;margin:10px -20px 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips .key.soft{flex:none}
+.key.soft.busy{opacity:.55}
 .slider{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:none;margin:0;min-width:0}
 input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line);border-radius:2px}
@@ -191,6 +192,9 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 
       <p class="cap">Ambience</p>
       <div class="keys two" id="ambGrid" style="margin-top:0"></div>
+      <p class="cap" id="recCap">Recordings</p>
+      <div class="chips" id="recCats" style="margin-top:0" aria-label="Recording groups"></div>
+      <div class="keys two" id="recGrid" style="margin-top:10px"></div>
       <div class="slider"><span>Level</span><input id="ambVol" type="range" min="0.05" max="1" step="0.01" aria-label="Ambience level"></div>
 
       <p class="cap">Tone</p>
@@ -211,7 +215,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="card">
         <div class="setrow"><label for="sFocus">Only during focus<p>Sound starts with a focus session and stops for breaks.</p></label><input class="sw" id="sFocus" type="checkbox"></div>
       </div>
-      <p class="note">Every sound is made in the app, with no recordings. They mask noise well. They are not field recordings, and the cafe is the roughest of them.</p>
+      <p class="note">Ambience sounds are made in the app and always work offline. Recordings are real audio. Each one downloads the first time it is played and works offline after that.</p>
     </section>
 
     <!-- ============ JOURNAL ============ -->
@@ -292,6 +296,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 <div id="toast" role="status" hidden></div>
 
 <script src="sounds.js"></script>
+<script src="recordings.js"></script>
 <script>
 (function(){'use strict';
 /* =====================================================================
@@ -381,26 +386,39 @@ function showTime(ms){
 
 /* =====================================================================
    4. SOUND
-   The engine is sounds.js (shared with the Naad app). This section owns
-   one AudioContext, the chosen mix, and the single play switch.
+   Two engines feed one mix: sounds.js synthesises scenes and tones (shared
+   with the Naad app), recordings.js plays recorded audio from sounds/.
+   This section owns one AudioContext, the chosen mix, and the single play
+   switch. Both kinds of sound are stored by id in S.snd.amb.
    ===================================================================== */
-var NS_=window.NaadSound,ac=null,mix=null,amb=null,tone=null,keep=null,sounding=false;
+var NS_=window.NaadSound,REC=window.DhyanRec,ac=null,mix=null,amb=null,rec=null,tone=null,keep=null,sounding=false;
 function audio(){
   if(ac)return ac;
   var AC=window.AudioContext||window.webkitAudioContext;if(!AC||!NS_)return null;
   try{ac=new AC({latencyHint:'playback'})}catch(e){ac=new AC()}
   var out=NS_.output(ac);mix=ac.createGain();mix.gain.value=0;mix.connect(out);
-  amb=NS_.create(ac,mix);tone=NS_.createTone(ac,mix);keep=NS_.keepAlive();
+  amb=NS_.create(ac,mix);rec=REC?REC.create(ac,mix,recState):null;tone=NS_.createTone(ac,mix);keep=NS_.keepAlive();
   return ac;
 }
-function ambIds(){return NS_?NS_.SCENES.filter(function(x){return S.snd.amb[x.id]}).map(function(x){return x.id}):[]}
+function allSounds(){return (NS_?NS_.SCENES:[]).concat(REC?REC.ALL:[])}
+function ambIds(){return allSounds().filter(function(x){return S.snd.amb[x.id]}).map(function(x){return x.id})}
+function engine(id){return REC&&REC.has(id)?rec:amb}
+/* recordings.js reports here while a file loads. A failed load takes the sound out of the mix */
+function recState(id,state){
+  if(state==='error'){
+    var s=REC.ALL.filter(function(x){return x.id===id})[0];delete S.snd.amb[id];save();
+    toast('Could not load '+s.name+'. A recording needs a connection the first time it is played.');
+    if(sounding&&!hasMix()){soundOff();return}
+  }
+  soundUI();
+}
 function hasMix(){return S.snd.toneOn||ambIds().length>0}
 /* push the chosen mix into the engine */
 function applySound(){
   if(!ac)return;
   var want=sounding?ambIds():[];
-  amb.active().forEach(function(id){if(want.indexOf(id)<0)amb.set(id,0)});
-  want.forEach(function(id){amb.set(id,S.snd.avol)});
+  [amb,rec].forEach(function(m){if(m)m.active().forEach(function(id){if(want.indexOf(id)<0)m.set(id,0)})});
+  want.forEach(function(id){engine(id).set(id,S.snd.avol)});
   tone.set({freq:S.snd.freq,beat:S.snd.bin?S.snd.beat:0,vol:S.snd.tvol});tone.on(sounding&&S.snd.toneOn);
 }
 function soundOn(){
@@ -417,7 +435,7 @@ function soundOff(){
   soundUI();
 }
 function mixName(){
-  var a=ambIds().map(function(id){return NS_.SCENES.filter(function(x){return x.id===id})[0].name});
+  var a=allSounds().filter(function(x){return S.snd.amb[x.id]}).map(function(x){return x.name});
   if(S.snd.toneOn)a.push((Math.round(S.snd.freq*10)/10)+' Hz'+(S.snd.bin?' beat':''));
   return a.length?a.join(' + '):'Nothing chosen';
 }
@@ -521,16 +539,34 @@ $('#kSound').onclick=function(){if(sounding)soundOff();else if(hasMix())soundOn(
 /* =====================================================================
    7. SOUND SCREEN
    ===================================================================== */
+var recCat='nature';                                  // the recording group on show
+/* one key for one sound, synthesised or recorded: tap to add it to the mix or take it out */
+function soundKey(sc){
+  var b=el('button','key soft');b.type='button';b.dataset.id=sc.id;b.appendChild(el('b',null,sc.name));
+  b.onclick=function(){if(S.snd.amb[sc.id])delete S.snd.amb[sc.id];else S.snd.amb[sc.id]=1;save();
+    if(S.snd.amb[sc.id]&&!sounding)soundOn();else if(sounding&&!hasMix())soundOff();else{applySound();soundUI()}};
+  return b;
+}
 function soundUI(){
   $('#kSoundV').textContent=(sounding?'On · ':hasMix()?'Off · ':'')+mixName();
   $('#kSound').setAttribute('aria-pressed',sounding);
   if($('#v-sound').hidden)return;
   $('#sPlay').textContent=sounding?'Stop sound':'Play sound';
   var g=$('#ambGrid');
-  if(!g.children.length&&NS_)NS_.SCENES.forEach(function(sc){var b=el('button','key soft');b.type='button';b.dataset.id=sc.id;b.appendChild(el('b',null,sc.name));
-    b.onclick=function(){if(S.snd.amb[sc.id])delete S.snd.amb[sc.id];else S.snd.amb[sc.id]=1;save();
-      if(S.snd.amb[sc.id]&&!sounding)soundOn();else if(sounding&&!hasMix())soundOff();else{applySound();soundUI()}};g.appendChild(b)});
+  if(!g.children.length&&NS_)NS_.SCENES.forEach(function(sc){g.appendChild(soundKey(sc))});
   Array.prototype.forEach.call(g.children,function(b){b.setAttribute('aria-pressed',!!S.snd.amb[b.dataset.id])});
+  var rc=$('#recCats'),rg=$('#recGrid');
+  $('#recCap').hidden=rc.hidden=rg.hidden=!REC;
+  if(REC){
+    if(!rc.children.length)REC.GROUPS.forEach(function(gr){var b=el('button','key soft');b.type='button';b.dataset.g=gr.id;
+      b.onclick=function(){recCat=gr.id;soundUI()};rc.appendChild(b)});
+    REC.GROUPS.forEach(function(gr,i){var n=gr.sounds.filter(function(x){return S.snd.amb[x.id]}).length,b=rc.children[i];
+      b.textContent=gr.name+(n?' · '+n:'');b.setAttribute('aria-pressed',gr.id===recCat)});
+    if(rg.dataset.g!==recCat){rg.textContent='';rg.dataset.g=recCat;
+      REC.GROUPS.filter(function(gr){return gr.id===recCat})[0].sounds.forEach(function(sc){rg.appendChild(soundKey(sc))})}
+    Array.prototype.forEach.call(rg.children,function(b){b.setAttribute('aria-pressed',!!S.snd.amb[b.dataset.id]);
+      b.classList.toggle('busy',!!rec&&rec.state(b.dataset.id)==='loading')});
+  }
   $('#ambVol').value=S.snd.avol;$('#tVol').value=S.snd.tvol;$('#sFocus').checked=S.snd.focusOnly;
   if(document.activeElement!==$('#tFreq'))$('#tFreq').value=Math.round(S.snd.freq*10)/10;
   var p=NS_.SOLF.filter(function(x){return x[0]===S.snd.freq})[0],w=NS_.WAVES.filter(function(x){return x[0]===S.snd.beat})[0];
