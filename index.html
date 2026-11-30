@@ -190,9 +190,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
     <section class="view" id="v-sound" hidden>
       <div class="keys" style="margin-top:6px"><button class="key go" type="button" id="sPlay">Play sound</button></div>
 
-      <p class="cap">Ambience</p>
-      <div class="keys two" id="ambGrid" style="margin-top:0"></div>
-      <p class="cap" id="recCap">Recordings</p>
+      <p class="cap" id="recCap">Ambience</p>
       <div class="chips" id="recCats" style="margin-top:0" aria-label="Recording groups"></div>
       <div class="keys two" id="recGrid" style="margin-top:10px"></div>
       <div class="slider"><span>Level</span><input id="ambVol" type="range" min="0.05" max="1" step="0.01" aria-label="Ambience level"></div>
@@ -215,7 +213,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="card">
         <div class="setrow"><label for="sFocus">Only during focus<p>Sound starts with a focus session and stops for breaks.</p></label><input class="sw" id="sFocus" type="checkbox"></div>
       </div>
-      <p class="note">Ambience sounds are made in the app and always work offline. Recordings are real audio. Each one downloads the first time it is played and works offline after that.</p>
+      <p class="note">Every ambience sound is a recording. Each one downloads the first time it is played and works offline after that.</p>
     </section>
 
     <!-- ============ JOURNAL ============ -->
@@ -323,6 +321,7 @@ function adopt(o){
   s.set=Object.assign(f.set,o.set||{});s.snd=Object.assign(f.snd,o.snd||{});s.pomo=Object.assign(f.pomo,o.pomo||{});
   if(o.set&&o.set.dur&&!(o.set&&o.set.focus))s.set.focus=o.set.dur;            // the tree versions called it dur
   if(typeof s.snd.amb!=='object'||!s.snd.amb)s.snd.amb={};
+  Object.keys(s.snd.amb).forEach(function(k){if(k.indexOf('rec:')!==0)delete s.snd.amb[k]});   // synthesised scenes, removed in 4.2.0
   if(!Array.isArray(s.tags)||!s.tags.length)s.tags=f.tags;
   s.sessions=s.sessions.filter(function(x){return x&&typeof x.m==='number'&&typeof x.t==='number'});
   delete s.active;delete s.kind;delete s.seed;                                  // left over from the tree versions
@@ -386,23 +385,23 @@ function showTime(ms){
 
 /* =====================================================================
    4. SOUND
-   Two engines feed one mix: sounds.js synthesises scenes and tones (shared
-   with the Naad app), recordings.js plays recorded audio from sounds/.
+   recordings.js plays the ambient sounds, all recorded audio from sounds/.
+   sounds.js (shared with the Naad app) supplies the tone, the limiter and
+   the keep-alive track. Its synthesised scenes are not used here.
    This section owns one AudioContext, the chosen mix, and the single play
-   switch. Both kinds of sound are stored by id in S.snd.amb.
+   switch. The chosen ambient sounds are stored by id in S.snd.amb.
    ===================================================================== */
-var NS_=window.NaadSound,REC=window.DhyanRec,ac=null,mix=null,amb=null,rec=null,tone=null,keep=null,sounding=false;
+var NS_=window.NaadSound,REC=window.DhyanRec,ac=null,mix=null,rec=null,tone=null,keep=null,sounding=false;
 function audio(){
   if(ac)return ac;
   var AC=window.AudioContext||window.webkitAudioContext;if(!AC||!NS_)return null;
   try{ac=new AC({latencyHint:'playback'})}catch(e){ac=new AC()}
   var out=NS_.output(ac);mix=ac.createGain();mix.gain.value=0;mix.connect(out);
-  amb=NS_.create(ac,mix);rec=REC?REC.create(ac,mix,recState):null;tone=NS_.createTone(ac,mix);keep=NS_.keepAlive();
+  rec=REC?REC.create(ac,mix,recState):null;tone=NS_.createTone(ac,mix);keep=NS_.keepAlive();
   return ac;
 }
-function allSounds(){return (NS_?NS_.SCENES:[]).concat(REC?REC.ALL:[])}
+function allSounds(){return REC?REC.ALL:[]}
 function ambIds(){return allSounds().filter(function(x){return S.snd.amb[x.id]}).map(function(x){return x.id})}
-function engine(id){return REC&&REC.has(id)?rec:amb}
 /* recordings.js reports here while a file loads. A failed load takes the sound out of the mix */
 function recState(id,state){
   if(state==='error'){
@@ -417,8 +416,8 @@ function hasMix(){return S.snd.toneOn||ambIds().length>0}
 function applySound(){
   if(!ac)return;
   var want=sounding?ambIds():[];
-  [amb,rec].forEach(function(m){if(m)m.active().forEach(function(id){if(want.indexOf(id)<0)m.set(id,0)})});
-  want.forEach(function(id){engine(id).set(id,S.snd.avol)});
+  if(rec){rec.active().forEach(function(id){if(want.indexOf(id)<0)rec.set(id,0)});
+    want.forEach(function(id){rec.set(id,S.snd.avol)})}
   tone.set({freq:S.snd.freq,beat:S.snd.bin?S.snd.beat:0,vol:S.snd.tvol});tone.on(sounding&&S.snd.toneOn);
 }
 function soundOn(){
@@ -540,7 +539,7 @@ $('#kSound').onclick=function(){if(sounding)soundOff();else if(hasMix())soundOn(
    7. SOUND SCREEN
    ===================================================================== */
 var recCat='nature';                                  // the recording group on show
-/* one key for one sound, synthesised or recorded: tap to add it to the mix or take it out */
+/* one key for one sound: tap to add it to the mix or take it out */
 function soundKey(sc){
   var b=el('button','key soft');b.type='button';b.dataset.id=sc.id;b.appendChild(el('b',null,sc.name));
   b.onclick=function(){if(S.snd.amb[sc.id])delete S.snd.amb[sc.id];else S.snd.amb[sc.id]=1;save();
@@ -552,9 +551,6 @@ function soundUI(){
   $('#kSound').setAttribute('aria-pressed',sounding);
   if($('#v-sound').hidden)return;
   $('#sPlay').textContent=sounding?'Stop sound':'Play sound';
-  var g=$('#ambGrid');
-  if(!g.children.length&&NS_)NS_.SCENES.forEach(function(sc){g.appendChild(soundKey(sc))});
-  Array.prototype.forEach.call(g.children,function(b){b.setAttribute('aria-pressed',!!S.snd.amb[b.dataset.id])});
   var rc=$('#recCats'),rg=$('#recGrid');
   $('#recCap').hidden=rc.hidden=rg.hidden=!REC;
   if(REC){

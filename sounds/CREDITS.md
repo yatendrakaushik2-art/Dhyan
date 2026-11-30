@@ -1,6 +1,6 @@
 # Sound credits
 
-The 81 recordings in this folder are the sound library of **Moodist** by MAZE (remvze),
+The 84 recordings in this folder are the sound library of **Moodist** by MAZE (remvze),
 <https://github.com/remvze/moodist>, copied unchanged on 30 November 2026.
 
 ## Licences
@@ -15,8 +15,8 @@ uploader of each file, so this list cannot either. Both licences allow free use 
 without attribution. The Pixabay licence does not allow offering the files on their own as a
 sound library, so do not publish this folder as a standalone download.
 
-Not copied from Moodist: its binaural beat and noise files (Dhyan generates those itself),
-its alarm and its silent track.
+Not copied from Moodist: its binaural beat files (Dhyan generates those itself), its alarm
+and its silent track.
 
 ## Files
 
@@ -121,3 +121,9 @@ its alarm and its silent track.
 - `things/washing-machine.mp3` Washing Machine
 - `things/vinyl-effect.mp3` Vinyl Effect
 - `things/windshield-wipers.mp3` Windshield Wipers
+
+### Noise
+
+- `noise/brown-noise.wav` Brown Noise
+- `noise/pink-noise.wav` Pink Noise
+- `noise/white-noise.wav` White Noise

@@ -2,6 +2,21 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 4.2.0 (2026-11-30)
+
+Recordings only.
+
+### Added
+- Noise group: Brown, Pink and White noise as recordings from the Moodist library, replacing the synthesised ones.
+
+### Changed
+- The Sound tab has one Ambience section, and every sound in it is a recording (84 in eight groups).
+- Loudness trims may now go down to 0.15 (was 0.5), so the loudest recordings (temple, noise) match the rest.
+- Service worker cache v7. Recordings may now be `.wav` as well as `.mp3`.
+
+### Removed
+- The sixteen synthesised ambient sounds. A saved mix that used them loses those entries. `sounds.js` is unchanged, because Naad shares it.
+
 ## 4.1.0 (2026-11-30)
 
 Recorded sounds.

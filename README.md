@@ -26,7 +26,7 @@ Dhyan is a personal, single-user web app. It installs to a phone home screen, wo
 | Tab | Purpose |
 | --- | --- |
 | Timer | The display, a subject key, a focus-length key, Start, Stop, Skip and a sound switch |
-| Sound | Sixteen synthesised ambient sounds and 81 recordings that can be mixed, plus a tone or binaural beat at any frequency |
+| Sound | 84 recorded ambient sounds that can be mixed, plus a tone or binaural beat at any frequency |
 | Journal | Today against the daily goal, 7 day chart, how many times and how long each subject was studied, every session |
 | Setup | Timer lengths, daily goal, display, beep, subjects, backup and restore |
 
@@ -52,22 +52,23 @@ A study day runs 4 am to 4 am, so a session after midnight counts with the eveni
 
 The Sound tab holds a mix and one switch. Choose any number of ambient sounds and, if wanted, a tone. "Play sound" plays the mix. The same switch is on the Timer tab.
 
-- **Ambience:** Rain, Thunderstorm, River, Ocean waves, Waterfall, Wind, Early morning, Late night, Jungle, Cafe, Fireplace, Fan, Train, Brown noise, Pink noise, White noise.
-- **Recordings:** 81 recorded sounds in seven groups (Nature, Rain, Animals, Places, Urban, Transport, Things). A recording downloads the first time it is played, then works offline. They mix with the Ambience sounds and share their level slider.
+- **Ambience:** 84 recorded sounds in eight groups (Nature, Rain, Animals, Places, Urban, Transport, Things, Noise). A recording downloads the first time it is played, then works offline. Any number can be mixed, under one level slider.
 - **Tone:** any frequency from 1 to 20000 Hz, the traditional solfeggio presets, and binaural beats (delta to gamma). This is the core of the separate [Naad](https://github.com/yatendrakaushik2-art/naad) app.
 - **Only during focus:** the mix starts with each focus session and stops for breaks.
 
 Sound is independent of the timer. It can play with no timer running, and the timer can run in silence.
 
-The Ambience sounds are synthesised in the browser by `sounds.js`. They need no download, but they are not recordings, and the cafe in particular is an approximation. The Recordings are real audio, played by `recordings.js` from the `sounds/` folder. They are the sound library of [Moodist](https://github.com/remvze/moodist). Licences are in [`sounds/CREDITS.md`](sounds/CREDITS.md).
+Every ambient sound is a recording, played by `recordings.js` from the `sounds/` folder. They are the sound library of [Moodist](https://github.com/remvze/moodist). Licences are in [`sounds/CREDITS.md`](sounds/CREDITS.md). The tone is generated in the browser by `sounds.js`.
+
+Versions 4.0.0 and 4.1.0 also had sixteen sounds synthesised by `sounds.js`. They were removed from the app in 4.2.0. The code for them is still in `sounds.js`, because that file is shared with Naad, which uses it.
 
 ## Project layout
 
 ```
 index.html            The app: markup, styles and script
-sounds.js             The synthesised sound engine. The same file is used by the Naad app
-recordings.js         The list of recorded sounds and the player for them. Dhyan only
-sounds/               81 mp3 recordings in seven folders (about 100 MB), and CREDITS.md
+sounds.js             Tone generator, limiter and keep-alive track. The same file is used by the Naad app
+recordings.js         The list of ambient sounds and the player for them. Dhyan only
+sounds/               84 recordings in eight folders (about 105 MB), and CREDITS.md
 sw.js                 Service worker: offline cache and install support
 manifest.webmanifest  PWA manifest (name, colours, icons)
 icon-192.png          App icon
@@ -76,7 +77,7 @@ README.md             This file
 CHANGELOG.md          Release history
 ```
 
-There is no build step and nothing to install. The recordings make the repository about 100 MB, but the app itself is still about 150 KB: a phone downloads a recording only when it is first played. The only outside request is one Google Font (IBM Plex Mono), and the app falls back to the system monospace font when offline.
+There is no build step and nothing to install. The recordings make the repository about 105 MB, but the app itself is still about 150 KB: a phone downloads a recording only when it is first played. The only outside request is one Google Font (IBM Plex Mono), and the app falls back to the system monospace font when offline.
 
 `sounds.js` is shared with Naad by copying. When it changes here, copy it to the Naad repository as well (and the other way round), then bump the cache name in both `sw.js` files.
 
@@ -89,7 +90,7 @@ There is no build step and nothing to install. The recordings make the repositor
 | 1 | State | The single state object `S`, load, save, migration (`adopt`) |
 | 2 | Helpers | Date and time formatting, the 4 am day boundary (`dayNum`) |
 | 3 | Display | The seven-segment digits, built once as SVG polygons and lit by class (`showDigits`, `showTime`) |
-| 4 | Sound | One `AudioContext`, the chosen mix across both engines (`engine`, `recState`), the play switch (`soundOn`, `soundOff`, `applySound`), the beep |
+| 4 | Sound | One `AudioContext`, the chosen mix (`recState`), the play switch (`soundOn`, `soundOff`, `applySound`), the beep |
 | 5 | Timer engine | `startKey`, `stopKey`, `skipKey`, `complete`, `advance`, `record` |
 | 6 | Timer screen | `timerUI` and the key handlers |
 | 7 | Sound screen | `soundUI`, `soundKey` and their handlers |
@@ -109,6 +110,8 @@ A running phase is `S.pomo.run = {t0, paused, pAt, target, tag}`. Elapsed time i
 Each digit is seven SVG polygons (segments a to g). `SEGS` maps a digit to the segments that light. Unlit segments keep a faint fill, as on a real LCD. The colon blinks once a second while a timer runs. Colours come from CSS variables, so the same markup is a grey-green display by day and an amber backlit one at night.
 
 ### The sound engine (`sounds.js`)
+
+Dhyan uses `createTone`, `output` and `keepAlive` from this file. `SCENES` and `create` (the synthesised scenes) are used by Naad only.
 
 ```js
 NaadSound.SCENES                // [{id, name}]
@@ -131,15 +134,15 @@ DhyanRec.has(id)                  // is this id a recording?
 DhyanRec.create(ctx, dest, tell)  // mixer: set(id, level), level(id), state(id), active(), stopAll()
 ```
 
-The mixer has the same shape as `NaadSound.create`, so section 4 of `index.html` treats both engines alike and picks one per sound with `engine(id)`. Recording ids start with `rec:` (for example `rec:rain/rain-on-window`), which keeps them apart from synthesised scene ids in the saved mix `S.snd.amb`.
+The mixer has the same shape as `NaadSound.create`. Sound ids start with `rec:` (for example `rec:rain/rain-on-window`). The saved mix `S.snd.amb` holds only these ids. `adopt` drops any other id, which removes synthesised scenes saved by 4.0.0 and 4.1.0.
 
-Playing a recording fetches the mp3, decodes it with `decodeAudioData` and loops it through a gain node. `tell(id, state)` reports `loading`, `playing` or `error` to the page. On `error` the page removes the sound from the mix and says why. Decoded audio is large (a three-minute stereo file is about 70 MB in memory), so it is released when the sound is switched off and decoded again from the cached file next time.
+Playing a recording fetches the file, decodes it with `decodeAudioData` and loops it through a gain node. `tell(id, state)` reports `loading`, `playing` or `error` to the page. On `error` the page removes the sound from the mix and says why. Decoded audio is large (a three-minute stereo file is about 70 MB in memory), so it is released when the sound is switched off and decoded again from the cached file next time.
 
 Each recording has a loudness trim measured with `ffmpeg -af volumedetect`, so the quiet ones (crickets, a ceiling fan) and the loud ones (a temple bell) sit at a similar level. The formula is in the header of `recordings.js`.
 
 **Offline.** `sw.js` keeps recordings in a second cache, `dhyan-audio-v1`, cache first and never refreshed. A release that bumps `CACHE` leaves it alone, so the phone does not download the same audio twice.
 
-**Adding a recording.** Put the mp3 in `sounds/<group>/`, add `[file name, label, trim]` to that group in `recordings.js`, and credit it in `sounds/CREDITS.md`.
+**Adding a recording.** Put the file in `sounds/<group>/`, add `[file name, label, trim]` (no extension means `.mp3`) to that group in `recordings.js`, and credit it in `sounds/CREDITS.md`.
 
 ## Data model
 
@@ -195,7 +198,7 @@ Installed copies pick up a new release the next time they are opened with a conn
 
 - **A tool, not a toy.** Earlier versions grew trees and lit lamps. They were pleasant to look at and kept getting redesigned instead of used. The timer is now the whole product.
 - **No artwork.** The look is type, a seven-segment display and physical-looking keys. Nothing to load, nothing to tire of.
-- **Synthesised sound first, recordings on demand.** The sixteen Ambience sounds are made in the app, so it installs small and has sound offline from the first second. Recordings were added in 4.1.0 for realism. They cost repository size and licences to track, so they load one at a time, only when played.
+- **Recorded sound, loaded on demand.** Version 4.0.0 synthesised its sounds to stay tiny and licence-free, at the cost of realism. 4.1.0 added recordings and 4.2.0 made them the only ambient sounds. They cost repository size and licences to track, so they load one at a time, only when played. The cost is that no ambient sound works offline until it has been played once.
 - **Sound and timer are separate.** Either works without the other. One optional switch links them.
 - **No streaks, no penalties.** The journal counts what was done. Stopping early still saves the minutes.
 - **Local only.** No account and no sync. Backup is a file the user keeps.
@@ -205,7 +208,7 @@ Installed copies pick up a new release the next time they are opened with a conn
 - Mobile browsers throttle background pages, so the end beep can be late if the app is not on screen. The recorded time is still exact. Playing a sound keeps the page alive and makes the beep punctual.
 - Binaural beats need headphones. Phone speakers cannot reproduce tones much below 150 Hz.
 - A recording needs a connection the first time it is played. Mixing many long recordings at once uses a lot of memory on a phone.
-- The recordings loop as plain mp3 files, so a few have an audible seam where the loop restarts.
+- The recordings loop as plain audio files, so a few have an audible seam where the loop restarts.
 - Clearing browser data for the site erases the journal. Keep backups.
 
 ## History

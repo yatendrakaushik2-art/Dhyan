@@ -4,16 +4,16 @@
  * Strategy
  *   - The page itself (navigation requests): network first, so a new release
  *     shows up on the next open. Falls back to the cached copy when offline.
- *   - Recordings (sounds/**.mp3): cache first, never refreshed. They are kept in
+ *   - Recordings (sounds/**.mp3 and .wav): cache first, never refreshed. They are kept in
  *     their own cache, AUDIO, so a release does not throw away what the phone has
  *     already downloaded. A recording is stored the first time it is played.
  *   - Everything else (sounds.js, recordings.js, icons, manifest, fonts): cache
  *     first, refreshed in the background.
  *
  * Releasing: bump CACHE whenever a file in SHELL changes its name or is removed.
- * Bump AUDIO only if an existing mp3 is replaced by different audio under the same name.
+ * Bump AUDIO only if an existing recording is replaced by different audio under the same name.
  */
-const CACHE = 'dhyan-v6';
+const CACHE = 'dhyan-v7';
 const AUDIO = 'dhyan-audio-v1';
 const SHELL = ['./', './index.html', './sounds.js', './recordings.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
 
-  if (/\/sounds\/.+\.mp3$/.test(new URL(req.url).pathname)) {
+  if (/\/sounds\/.+\.(mp3|wav)$/.test(new URL(req.url).pathname)) {
     e.respondWith(
       caches.open(AUDIO).then(async (cache) => {
         const hit = await cache.match(req.url);
