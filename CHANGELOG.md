@@ -2,6 +2,42 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 5.0.0 (2026-12-01)
+
+One circle. Tap it and study. The retro look is gone, and the choices are down to three sounds, two lengths and one switch, which hide while a session runs. The sounds are Naad 5.0.0's.
+
+### Added
+- Focus sound: a 40 Hz binaural beat, 340 Hz in the left ear and 380 Hz in the right, over soft brown noise. Earphones needed.
+- Gayatri sound: a tanpura on Sa (138.59 Hz) and a guide voice an octave up on the three Vedic accents (anudatta 8/9, udatta 1, svarita 16/15 of Sa). The mantra is on screen with the line being sung lit, and each mantra is counted.
+- Rain sound: the rain recording from Naad (`audio/rain.opus`). No earphones needed.
+- "Begin with Gayatri, 3 min", on by default. A session opens with eight mantras (3 min 11 s), then the tanpura rings on for 3 s under the chosen sound while that sound fades in, and the focus timer starts.
+- An automatic break after each focus: 5 min after 25, 10 min after 50.
+- A soft bowl on Sa at the end of focus and at the end of the break.
+- The journal question. After a session the screen asks "What did you study?" with the recent subjects as one-tap answers and a box for a new one. Nothing is asked before a session.
+- Back up opens the phone's share sheet with the backup file, so it can go straight to Drive. Where the browser cannot share a file it is saved to Downloads, as before.
+- `naad.js`: a byte-for-byte copy of `sounds.js` from Naad 5.0.0.
+- `REMOVED.md`: what left the main screen and where it lives.
+
+### Changed
+- `index.html` is rewritten in a plain clean style with the system font. No web font is loaded. Light and dark follow the phone.
+- The 4.2.0 app is kept unchanged as `full.html`. `sounds.js`, `recordings.js` and `sounds/` are unchanged.
+- The journal keeps its storage key (`dhyan.v1`) and shape, so every earlier session and every old backup still works, and `full.html` reads the same data. The new screen adds one key to it, `min`.
+- A subject shown in the journal sheet counts every saved session, finished or stopped early.
+- Service worker: cache `dhyan-v8`. Files on this site are now fetched network first, so a release shows on the next open. The rain recording is cached at install.
+
+### Removed from the main screen
+- Tabs, pause and skip, four focus lengths, break settings, 84 recordings and mixing, the tone generator, level sliders, the beep, the daily goal, the 7 day chart, the session list and more. See `REMOVED.md`. All of it still works in `full.html`.
+
+### Tested
+- Headless Chrome, light and dark, 120 checks: timer to the end, both breaks, stopping early, the journal question and sheet, backup and restore, each sound measured at the output, the full Gayatri opening run in real time, and `full.html` reading the same journal.
+- The Focus tone rendered offline at 48 kHz and counted over 6 s: 340.00 Hz left, 380.00 Hz right, both ears at the same level.
+
+### Honest limits
+- The Gayatri pitch line and its accent marks are Naad 5.0.0's, unchanged. No text fixes the Gayatri to a frequency: the accents are relative to the reciter's own Sa, and 138.59 Hz is a common choice, not a prescribed one. The marks were written from the commonly printed accented text and not checked against a recording.
+- The mantra is shown on screen without the accent marks. The marks stay in `SCORE`, where the voice reads them.
+- A session no longer survives the page being closed or reloaded. Minutes are saved when focus ends or is stopped.
+- Sharing a backup file to Drive was not tested on a phone, only the Downloads path.
+
 ## 4.2.0 (2026-11-30)
 
 Recordings only.

@@ -1,216 +1,252 @@
 # Dhyan
 
-A plain Pomodoro timer with a study journal and background sounds.
+Tap once and study. A focus timer with a journal and three sounds.
 
 Live app: https://yatendrakaushik2-art.github.io/Dhyan/
 
-Dhyan is a personal, single-user web app. It installs to a phone home screen, works offline, has no ads, no account and no server. All data stays in the browser on the device. There is no artwork: the whole look is one liquid-crystal display and a few keys, like a 1980s desk timer.
+Dhyan is a personal, single-user web app. It installs to a phone home screen, works offline, has no ads, no account and no server. All data stays in the browser on the device.
 
 ## Contents
 
-1. [What it does](#what-it-does)
-2. [The Pomodoro cycle](#the-pomodoro-cycle)
-3. [Sound](#sound)
-4. [Project layout](#project-layout)
-5. [Architecture](#architecture)
-6. [Data model](#data-model)
-7. [Backup format](#backup-format)
-8. [Running and testing locally](#running-and-testing-locally)
-9. [Releasing](#releasing)
-10. [Design decisions](#design-decisions)
-11. [Known limits](#known-limits)
-12. [History](#history)
+1. [Two pages](#two-pages)
+2. [What the main screen does](#what-the-main-screen-does)
+3. [A session, step by step](#a-session-step-by-step)
+4. [The sounds](#the-sounds)
+5. [The journal](#the-journal)
+6. [Project layout](#project-layout)
+7. [Architecture](#architecture)
+8. [Data model](#data-model)
+9. [Backup](#backup)
+10. [Running and testing locally](#running-and-testing-locally)
+11. [Releasing](#releasing)
+12. [Sound credits and licences](#sound-credits-and-licences)
+13. [Design decisions](#design-decisions)
+14. [Known limits](#known-limits)
+15. [History](#history)
 
-## What it does
+## Two pages
 
-| Tab | Purpose |
+| Page | What it is |
 | --- | --- |
-| Timer | The display, a subject key, a focus-length key, Start, Stop, Skip and a sound switch |
-| Sound | 84 recorded ambient sounds that can be mixed, plus a tone or binaural beat at any frequency |
-| Journal | Today against the daily goal, 7 day chart, how many times and how long each subject was studied, every session |
-| Setup | Timer lengths, daily goal, display, beep, subjects, backup and restore |
+| `index.html` | The main screen, and the one the link opens. One circle, three sounds, two lengths, one switch. Since 5.0.0 |
+| `full.html` | The 4.2.0 app, unchanged: retro display, four tabs, 84 recordings, tone generator, full journal, Setup |
 
-## The Pomodoro cycle
+Both share one journal. [REMOVED.md](REMOVED.md) lists everything that left the main screen, where it lives in `full.html`, and how to bring one item back. The rest of this file describes `index.html` unless it says otherwise. For how `full.html` works inside, read the README at commit `63654bf`.
 
-Focus, short break, focus, short break ... and a long break after every fourth focus. All four numbers can be changed in Setup. The defaults are 25, 5, 15 and 4.
+## What the main screen does
 
-| Key | What it does |
+| On screen | What it does |
 | --- | --- |
-| Start | Starts the phase shown. While running it reads Pause, while paused it reads Resume |
-| Stop | Ends the phase. A focus of at least one minute is saved to the journal as a short session |
-| Skip | Moves to the next phase. A running focus is saved first, as with Stop |
-| Subject | Steps to the next subject. Changing it mid-focus relabels that session |
-| Focus | Steps through 25, 30, 45, 50, 60 and 90 minutes. Any other length can be typed in Setup |
+| The circle | Tap to start. Tap again to stop. While running it shows the time left, and the ring fills as time passes |
+| Focus, Gayatri, Rain | The sound for the session |
+| 25 min, 50 min | The focus length. The break after it is 5 or 10 minutes |
+| Begin with Gayatri, 3 min | On by default. The session opens with the Gayatri before the timer starts |
+| Journal | Opens the journal sheet. Shows the number of sessions done today |
 
-When a phase runs out the app beeps three times, buzzes, and (if allowed) shows a notification. With "Run on by itself" switched on, the next phase starts without a tap.
+All of these except the circle disappear while a session runs. The last choices are remembered, so the usual path is one tap.
 
-The small squares at the top right of the display are the rounds: one fills in for each focus finished before the next long break. The row of blocks under the digits is progress through the current phase. Up to 99:59 the digits read minutes and seconds. Above that they read hours and minutes.
+There is no volume control. Use the phone's volume keys. Light and dark follow the phone.
 
-A study day runs 4 am to 4 am, so a session after midnight counts with the evening it belongs to.
+## A session, step by step
 
-## Sound
+```
+idle  ->  open (Gayatri, 8 mantras)  ->  focus (25 or 50 min)  ->  rest (5 or 10 min)  ->  idle
+```
 
-The Sound tab holds a mix and one switch. Choose any number of ambient sounds and, if wanted, a tone. "Play sound" plays the mix. The same switch is on the Timer tab.
+1. **Tap.** If the switch is on and the sound is not Gayatri itself, the opening begins: tanpura and guide voice, the mantra on screen, a count of mantras. It lasts eight mantras, 3 min 11 s. The opening always ends in the silent breath after a mantra, never in the middle of a line.
+2. **Glide.** The chosen sound fades in while the tanpura rings on for 3 seconds and then fades. The focus timer starts at this moment, at the full 25:00 or 50:00.
+3. **Focus ends.** The sound fades out, a soft bowl rings, the session is written to the journal and the break starts by itself. The screen asks what was studied.
+4. **Break ends.** The bowl rings again and the screen returns to the start. The next session needs a tap, so the timer never runs on with nobody at the desk.
 
-- **Ambience:** 84 recorded sounds in eight groups (Nature, Rain, Animals, Places, Urban, Transport, Things, Noise). A recording downloads the first time it is played, then works offline. Any number can be mixed, under one level slider.
-- **Tone:** any frequency from 1 to 20000 Hz, the traditional solfeggio presets, and binaural beats (delta to gamma). This is the core of the separate [Naad](https://github.com/yatendrakaushik2-art/naad) app.
-- **Only during focus:** the mix starts with each focus session and stops for breaks.
+Tapping the circle at any point returns to the start. During focus, the minutes done are saved if there is at least one. During the opening or the break, nothing is lost.
 
-Sound is independent of the timer. It can play with no timer running, and the timer can run in silence.
+## The sounds
 
-Every ambient sound is a recording, played by `recordings.js` from the `sounds/` folder. They are the sound library of [Moodist](https://github.com/remvze/moodist). Licences are in [`sounds/CREDITS.md`](sounds/CREDITS.md). The tone is generated in the browser by `sounds.js`.
+The sounds are Naad 5.0.0's: the same recipes, levels and code. `naad.js` is a byte-for-byte copy of Naad's `sounds.js`, and `MODES`, `SCORE`, `createGuide()` and `bell()` in `index.html` are copied from Naad's `index.html` without a change.
 
-Versions 4.0.0 and 4.1.0 also had sixteen sounds synthesised by `sounds.js`. They were removed from the app in 4.2.0. The code for them is still in `sounds.js`, because that file is shared with Naad, which uses it.
+| Sound | Recipe | Notes |
+| --- | --- | --- |
+| Focus | Binaural beat, carrier 360 Hz, beat 40 Hz: 340 Hz in the left ear, 380 Hz in the right. Brown noise under it at level 0.5 | Earphones needed. The beat only exists when each ear gets its own tone |
+| Gayatri | Tanpura on Sa 138.59 Hz (four strings: Pa below, Sa, Sa, low Sa). A triangle-wave guide voice an octave up sings the pitch line of the mantra | Aloud or within. No earphones needed |
+| Rain | One looping rain recording at level 0.6 | No earphones needed. Works offline after the app has been opened online once |
+
+**The Gayatri pitch line.** `SCORE` holds the mantra (Rigveda 3.62.10, with Om and the vyahritis) as four lines of syllables, each `[pitch, beats]`. The pitches are the three Vedic accents relative to Sa: `L` anudatta 8/9, `M` udatta 1, `H` svarita 16/15, and `R` a long svarita that starts on Sa and rises. With the voice an octave over Sa these are 246.4, 277.2 and 295.7 Hz. `BEAT`, `GAP` and `BREATH` set the pace. One mantra takes 23.9 s.
+
+**Fades.** Nothing starts or stops abruptly. The tone ramps in over 0.9 s and out with a 0.3 s time constant. Backgrounds fade with a 0.4 s time constant. The tanpura and the voice fade the same way, and every pitch change of the voice is a glide. This is all inside the Naad engine.
+
+## The journal
+
+The journal answers one question: what did I study, and how many sessions?
+
+- A session is saved the moment focus ends, or when it is stopped after at least a minute. It is saved under the subject used last.
+- The screen then asks "What did you study?" and offers the five most recent subjects and a box for a new one. One tap corrects the subject. Starting the next session without answering keeps the subject it was saved under.
+- The journal sheet shows today, the last 7 days and all time, by subject: sessions and time.
+- A study day runs from 4 am to 4 am, so a session after midnight counts with the evening it belongs to.
+
+The 7 day chart, the daily goal and the full list of sessions are in `full.html`, on the same data.
 
 ## Project layout
 
 ```
-index.html            The app: markup, styles and script
-sounds.js             Tone generator, limiter and keep-alive track. The same file is used by the Naad app
-recordings.js         The list of ambient sounds and the player for them. Dhyan only
-sounds/               84 recordings in eight folders (about 105 MB), and CREDITS.md
+index.html            The main screen: markup, styles and script
+naad.js               Sound engine. A copy of sounds.js from Naad 5.0.0. Do not edit here
+audio/rain.opus       The rain recording, copied from Naad
+full.html             The 4.2.0 app, unchanged
+sounds.js             full.html's tone generator (an older copy of the Naad engine)
+recordings.js         full.html's list of recordings and their player
+sounds/               full.html's 84 recordings (about 105 MB), and CREDITS.md
 sw.js                 Service worker: offline cache and install support
 manifest.webmanifest  PWA manifest (name, colours, icons)
 icon-192.png          App icon
 icon-512.png          App icon, large
 README.md             This file
 CHANGELOG.md          Release history
+REMOVED.md            What left the main screen in 5.0.0 and where it is
 ```
 
-There is no build step and nothing to install. The recordings make the repository about 105 MB, but the app itself is still about 150 KB: a phone downloads a recording only when it is first played. The only outside request is one Google Font (IBM Plex Mono), and the app falls back to the system monospace font when offline.
+There is no build step and nothing to install. The main screen makes no request to any other site.
 
-`sounds.js` is shared with Naad by copying. When it changes here, copy it to the Naad repository as well (and the other way round), then bump the cache name in both `sw.js` files.
+`naad.js` and `sounds.js` both define `window.NaadSound`. Each page loads only its own, so they never meet.
 
 ## Architecture
 
-`index.html` holds one script in eleven numbered sections. Each starts with a banner comment.
+`index.html` holds one script in seven numbered sections. Each starts with a banner comment.
 
 | # | Section | Responsibility |
 | --- | --- | --- |
-| 1 | State | The single state object `S`, load, save, migration (`adopt`) |
-| 2 | Helpers | Date and time formatting, the 4 am day boundary (`dayNum`) |
-| 3 | Display | The seven-segment digits, built once as SVG polygons and lit by class (`showDigits`, `showTime`) |
-| 4 | Sound | One `AudioContext`, the chosen mix (`recState`), the play switch (`soundOn`, `soundOff`, `applySound`), the beep |
-| 5 | Timer engine | `startKey`, `stopKey`, `skipKey`, `complete`, `advance`, `record` |
-| 6 | Timer screen | `timerUI` and the key handlers |
-| 7 | Sound screen | `soundUI`, `soundKey` and their handlers |
-| 8 | Journal | Today, totals, 7 day chart, by-subject table, session list |
-| 9 | Setup | Timer lengths, theme, subjects |
-| 10 | Backup and restore | File and text export, validated import |
-| 11 | Navigation, install, boot | Tabs (`go`), install prompt, service worker, media keys |
+| 1 | What is on the screen | `MODES`, `MINS`, `REST`, `OPENING`, `GLIDE`, `SCORE`. Everything worth changing is here |
+| 2 | State | The saved object `S`, `load`, `save`, `tidy` |
+| 3 | Helpers | Time and date formatting, the 4 am day boundary (`dayNum`) |
+| 4 | Audio | One `AudioContext`, `initAudio`, `createGuide`, `bell`, `sound` |
+| 5 | Session | `start`, `focus`, `complete`, `stop`, `tick`, `record`, the wake lock, lock screen controls |
+| 6 | Journal | The question (`drawAsk`, `setSubject`), the sheet (`journal`, `tally`), `backup`, `offerRestore` |
+| 7 | Screen and boot | `draw` paints everything from state. `build` creates the buttons once |
+
+### Sound
+
+`sound(m)` is the only place that switches sound. It takes one recipe from `MODES`, or `null` for silence, and hands it to the engine:
+
+```js
+NaadSound.output(ctx)             // limiter in front of the speakers
+NaadSound.createTone(ctx, dest)   // set({freq, mode, beat, wave, vol}), on(bool)
+NaadSound.create(ctx, dest, base) // backgrounds: set(id, level), active()
+NaadSound.createChant(ctx, dest)  // the tanpura: set({sa, drone, droneVol, bpm}), on(bool), isOn()
+NaadSound.keepAlive()             // silent looping audio that keeps the page alive with the screen off
+```
+
+`createGuide()` lives in `index.html`, as it does in Naad. It writes one whole mantra onto a single oscillator ahead of time, as pitch and level curves on the audio clock, so the voice keeps time when the phone throttles the page.
+
+The glide out of the opening is the one thing `sound()` adds to Naad's version. When the new recipe is not the Gayatri and the tanpura is sounding, the tanpura is switched off `GLIDE` seconds later instead of at once.
 
 ### Time keeping
 
-A running phase is `S.pomo.run = {t0, paused, pAt, target, tag}`. Elapsed time is always `(pAt || now) - t0 - paused`. Nothing is counted by ticks, so a throttled background tab, a reload or a crash cannot lose or invent minutes. `S.pomo` is saved on every change, so a timer survives the page being closed.
+The opening is timed on the audio clock (`ctx.currentTime`), because the voice is written on that clock. Its length, `OPENING_S`, is worked out from `SCORE` so that it ends 1.3 s into the breath after the last mantra. Focus and the break are timed from timestamps (`t0`, `endAt`), never counted by ticks, so a throttled page cannot lose or invent minutes. `tick` runs four times a second and only checks whether the end has come, then repaints.
 
-`tick` runs four times a second. It only checks whether the target has been reached and repaints the digits.
+### Screen
 
-### The display
-
-Each digit is seven SVG polygons (segments a to g). `SEGS` maps a digit to the segments that light. Unlit segments keep a faint fill, as on a real LCD. The colon blinks once a second while a timer runs. Colours come from CSS variables, so the same markup is a grey-green display by day and an amber backlit one at night.
-
-### The sound engine (`sounds.js`)
-
-Dhyan uses `createTone`, `output` and `keepAlive` from this file. `SCENES` and `create` (the synthesised scenes) are used by Naad only.
-
-```js
-NaadSound.SCENES                // [{id, name}]
-NaadSound.create(ctx, dest)     // mixer: set(id, level), level(id), active(), stopAll()
-NaadSound.createTone(ctx, dest) // set({freq, beat, vol}), on(bool)
-NaadSound.output(ctx)           // limiter in front of the speakers
-NaadSound.keepAlive()           // silent looping audio that keeps sound alive with the screen off
-```
-
-Steady parts of a sound are looping noise buffers (white, pink, brown) shaped by filters and slow oscillators. Events such as raindrops, thunder, birds, crickets and rail joints are short one-shot nodes. `k.every(fn)` schedules them about a second ahead on the audio clock, so they stay in time when the browser throttles JavaScript timers.
-
-Each sound has a loudness trim (`TRIM`) set by measurement, so all sixteen sit at a similar level for the same slider position. The header comment in `sounds.js` explains how to add a sound.
-
-### Recorded sounds (`recordings.js`)
-
-```js
-DhyanRec.GROUPS                   // [{id, name, sounds: [{id, name, src, trim}]}]
-DhyanRec.ALL                      // the same sounds as one flat list
-DhyanRec.has(id)                  // is this id a recording?
-DhyanRec.create(ctx, dest, tell)  // mixer: set(id, level), level(id), state(id), active(), stopAll()
-```
-
-The mixer has the same shape as `NaadSound.create`. Sound ids start with `rec:` (for example `rec:rain/rain-on-window`). The saved mix `S.snd.amb` holds only these ids. `adopt` drops any other id, which removes synthesised scenes saved by 4.0.0 and 4.1.0.
-
-Playing a recording fetches the file, decodes it with `decodeAudioData` and loops it through a gain node. `tell(id, state)` reports `loading`, `playing` or `error` to the page. On `error` the page removes the sound from the mix and says why. Decoded audio is large (a three-minute stereo file is about 70 MB in memory), so it is released when the sound is switched off and decoded again from the cached file next time.
-
-Each recording has a loudness trim measured with `ffmpeg -af volumedetect`, so the quiet ones (crickets, a ceiling fan) and the loud ones (a temple bell) sit at a similar level. The formula is in the header of `recordings.js`.
-
-**Offline.** `sw.js` keeps recordings in a second cache, `dhyan-audio-v1`, cache first and never refreshed. A release that bumps `CACHE` leaves it alone, so the phone does not download the same audio twice.
-
-**Adding a recording.** Put the file in `sounds/<group>/`, add `[file name, label, trim]` (no extension means `.mp3`) to that group in `recordings.js`, and credit it in `sounds/CREDITS.md`.
+`draw()` reads `phase` (`idle`, `open`, `focus`, `rest`) and repaints the whole screen. The body class `busy` hides the choices. It is set while a session runs and while the journal question is waiting.
 
 ## Data model
 
-State is one JSON object in `localStorage` under the key `dhyan.v1`.
+State is one JSON object in `localStorage` under the key `dhyan.v1`. It is the same object `full.html` uses. The main screen reads and writes only these parts and carries the rest through untouched:
 
 ```js
 {
-  v: 3,                       // schema version
-  born: 1764441000000,        // first run, ms
   sessions: [
     { id, t, m, tm, tag, h, full }
     // t: start time in ms, m: minutes of focus, tm: target minutes,
-    // tag: subject, h: its hue at the time, full: ran to the end
+    // tag: subject, h: its colour hue (used by full.html), full: ran to the end
   ],
-  tags: [{ n: 'Study', h: 200 }],
-  tag: 'Study',               // selected subject
-  set:  { focus: 25, short: 5, long: 15, every: 4, auto: false, goal: 240, sound: true, awake: true, theme: 'auto' },
-  pomo: { phase: 'focus', round: 1, run: null },
-  snd:  { toneOn: false, freq: 528, bin: false, beat: 10, tvol: 0.5, amb: { rain: 1 }, avol: 0.55, focusOnly: false },
+  tags: [{ n: 'Study', h: 200 }],   // subjects
+  tag: 'Study',                     // subject used last
+  min: { mode: 'focus', mins: 25, gayatri: true },   // the three choices on the main screen. New in 5.0.0
+  set: { awake: true },             // read only: keep the screen on. Changed in full.html, Setup
   lastBackup: 0
 }
 ```
 
-`adopt()` is the single place where older or imported data is brought up to this shape. Sessions recorded by the earlier tree and lamp versions are kept as they are. Their extra fields (`k`, `g`, `steady`, `px`, `py`) are ignored.
+`tidy()` is the single place where saved or imported data is checked. `full.html` owns the other keys (`set`, `pomo`, `snd`); its `adopt()` fills them in if they are missing.
 
-## Backup format
+## Backup
 
 ```json
-{ "app": "dhyan", "version": 3, "exported": "2026-11-30T00:00:00.000Z", "data": { } }
+{ "app": "dhyan", "version": 3, "exported": "2026-12-01T00:00:00.000Z", "data": { } }
 ```
 
-`data` is the state object with no timer running. Restore validates `app` and the shape of `data`, shows what will be replaced, and asks first. Backups from every earlier version are accepted.
+The format has not changed, so backups from every earlier version restore, and a backup made here restores in `full.html`.
 
-Backup files belong in Google Drive under `App Backups/Dhyan`.
+A web page cannot write to Google Drive by itself. **Back up** opens the phone's share sheet with the file, where Drive is one tap. Save it in `App Backups/Dhyan`. Where the browser cannot share a file, it is saved to Downloads instead. **Restore** takes a backup file, shows what it holds, and asks before replacing anything.
 
 ## Running and testing locally
 
-Open `index.html` in a browser. Install and offline need HTTPS, which GitHub Pages provides.
+Serve the folder and open it. The rain recording is fetched, so `file://` will not do.
 
-To test a full cycle quickly, set Focus and Short break to 1 minute in Setup and switch on "Run on by itself".
+```
+python3 -m http.server 8765
+```
+
+Install and offline need HTTPS, which GitHub Pages provides.
+
+Before a release, check in light and dark:
+
+1. Each sound starts with a fade, stops with a fade, and the choices hide while it runs.
+2. Focus, with earphones: a low tone in the left ear, a higher one in the right, a soft rumble under both.
+3. With the switch on: the Gayatri opening, then the glide, then the timer starting at 25:00.
+4. A full focus ends with the bowl, the journal question and the break.
+5. The journal sheet adds up. Back up, then Restore the same file.
+6. `full.html` still opens and shows the same sessions.
+
+To confirm the Focus tone, render it offline in the browser console and count cycles per channel:
+
+```js
+const o = new OfflineAudioContext(2, 48000 * 8, 48000), t = NaadSound.createTone(o, o.destination);
+t.set({ freq: 360, mode: 'binaural', beat: 40, wave: 'sine', vol: 0.42 }); t.on(true);
+const b = await o.startRendering();
+[0, 1].map((ch) => { const x = b.getChannelData(ch); let n = 0; for (let i = 96001; i < 384000; i++) if (x[i - 1] < 0 && x[i] >= 0) n++; return n / 6; });   // [340, 380]
+```
+
+5.0.0 was tested this way in headless Chrome with Playwright: 120 checks, with the clock jumped forward for the long waits and the Gayatri opening run in real time.
 
 ## Releasing
 
 1. Change the files.
-2. If a file in `SHELL` in `sw.js` was added, renamed or removed, update the list and bump `CACHE`.
-3. If `sounds.js` changed, copy it to the Naad repository and release that too.
-4. Add an entry to `CHANGELOG.md`.
-5. Commit and push to `main`. GitHub Pages serves the `main` branch root.
+2. Bump `SHELL` in `sw.js`. If a file was added, renamed or removed, update `FILES` too.
+3. If `naad.js` changed, bump the `?v=` on it in `index.html`.
+4. Add an entry to `CHANGELOG.md`. If something left the main screen, add it to `REMOVED.md`.
+5. Merge to `main`. GitHub Pages serves the `main` branch root.
 
-Installed copies pick up a new release the next time they are opened with a connection, because the page is fetched network-first.
+Installed copies pick up a new release the next time they are opened with a connection, because the site's own files are fetched network first.
+
+**Taking a new Naad engine.** Copy Naad's `sounds.js` over `naad.js` without editing it. If Naad changed `MODES`, `SCORE`, `createGuide()` or `bell()`, copy those across as well. Dhyan never changes the Naad repository.
+
+## Sound credits and licences
+
+| Sound | Source | Licence |
+| --- | --- | --- |
+| Rain (`audio/rain.opus`) | alex36917, [Freesound 524605](https://freesound.org/people/alex36917/sounds/524605/), by way of Naad | CC BY |
+| Focus tone, brown noise, tanpura, guide voice, bowl | Made in the browser | None needed |
+| The 84 recordings in `sounds/` (used by `full.html`) | [Moodist](https://github.com/remvze/moodist) | See [`sounds/CREDITS.md`](sounds/CREDITS.md) |
 
 ## Design decisions
 
-- **A tool, not a toy.** Earlier versions grew trees and lit lamps. They were pleasant to look at and kept getting redesigned instead of used. The timer is now the whole product.
-- **No artwork.** The look is type, a seven-segment display and physical-looking keys. Nothing to load, nothing to tire of.
-- **Recorded sound, loaded on demand.** Version 4.0.0 synthesised its sounds to stay tiny and licence-free, at the cost of realism. 4.1.0 added recordings and 4.2.0 made them the only ambient sounds. They cost repository size and licences to track, so they load one at a time, only when played. The cost is that no ambient sound works offline until it has been played once.
-- **Sound and timer are separate.** Either works without the other. One optional switch links them.
-- **No streaks, no penalties.** The journal counts what was done. Stopping early still saves the minutes.
+- **One tap.** Every choice on the way to studying is a place for the mind to wander. The last choices are remembered, and everything but the circle hides while a session runs.
+- **Ask after, not before.** The subject is asked when the session is over. The session is already saved by then, so the question can be ignored.
+- **Fixed recipes.** A sound has no sliders. The levels are Naad's, and loudness is the phone's job.
+- **The break starts itself, the next focus does not.** Rest should not need a decision. Sitting down again should be one.
+- **Nothing deleted.** The old app is one address away and shares the journal, so cutting the main screen cost no data and no feature.
+- **No streaks, no goals, no penalties.** The journal counts what was done. Stopping early still saves the minutes.
 - **Local only.** No account and no sync. Backup is a file the user keeps.
 
 ## Known limits
 
-- Mobile browsers throttle background pages, so the end beep can be late if the app is not on screen. The recorded time is still exact. Playing a sound keeps the page alive and makes the beep punctual.
-- Binaural beats need headphones. Phone speakers cannot reproduce tones much below 150 Hz.
-- A recording needs a connection the first time it is played. Mixing many long recordings at once uses a lot of memory on a phone.
-- The recordings loop as plain audio files, so a few have an audible seam where the loop restarts.
+- Binaural beats need earphones. Through a speaker, Focus is two plain tones.
+- The accents of the Gayatri are relative to the reciter's own Sa. No text fixes them to a frequency, and 138.59 Hz is a common choice, not a prescribed one. The accent marks follow the commonly printed text and were not checked against a recording.
+- A session does not survive the page being closed or reloaded. Minutes are saved when focus ends or is stopped.
+- Phones throttle a page that is off screen. The silent keep-alive track holds the page awake while a session runs, but if the phone still suspends it, the bowl can be late. The recorded minutes are still exact.
+- Rain needs one visit online before it works offline.
+- Sharing a backup file from the browser depends on the phone. If the share sheet does not open, the file is in Downloads.
 - Clearing browser data for the site erases the journal. Keep backups.
 
 ## History
 
-Versions 1 to 3 were focus timers built around a growing tree, then a river of lamps, then a painted forest. Version 4 removed all of that. The git history and `CHANGELOG.md` keep the record.
+Versions 1 to 3 were focus timers built around a growing tree, then a river of lamps, then a painted forest. Version 4 was a retro Pomodoro timer with a sound mixer, and is kept as `full.html`. Version 5 is one circle. The git history and `CHANGELOG.md` keep the record.

@@ -1,13 +1,13 @@
 {
   "name": "Dhyan",
   "short_name": "Dhyan",
-  "description": "A plain Pomodoro timer with a study journal and background sounds. No ads, no account, saved on your phone.",
+  "description": "Tap once and study. A focus timer with a journal and three sounds. No ads, no account, saved on your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#dedbd2",
-  "theme_color": "#dedbd2",
+  "background_color": "#f7f6f2",
+  "theme_color": "#f7f6f2",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
