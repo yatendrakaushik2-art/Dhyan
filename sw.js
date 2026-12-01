@@ -2,19 +2,19 @@
  * Dhyan service worker: makes the app installable and usable offline.
  *
  * Strategy
- *   - Recordings (audio/ for the main screen, sounds/ for full.html): cache first, in their own
+ *   - Recordings (audio/ for v5.html, sounds/ for full.html): cache first, in their own
  *     cache. A recording is fetched once and never again. Bumping SHELL does not throw them away.
  *     The rain recording is also fetched at install, so Rain works offline from the first day.
  *   - Everything else on this site: network first, so a new release shows at once,
  *     with the cached copy as the fallback when offline.
  *   - Other sites (the font full.html uses): cache first.
  *
- * Releasing: bump SHELL on every release, and the ?v= on naad.js in index.html if naad.js changed.
+ * Releasing: bump SHELL on every release, and the ?v= on naad.js in v5.html if naad.js changed.
  * Bump AUDIO only if an existing recording is replaced by different audio under the same name.
  */
-const SHELL = 'dhyan-v8';
+const SHELL = 'dhyan-v9';
 const AUDIO = 'dhyan-audio-v1';
-const FILES = ['./', './index.html', './naad.js', './full.html', './sounds.js', './recordings.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './v5.html', './naad.js', './full.html', './sounds.js', './recordings.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const RAIN = './audio/rain.opus';
 
 self.addEventListener('install', (e) => {

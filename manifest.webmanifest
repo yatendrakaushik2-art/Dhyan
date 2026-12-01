@@ -1,7 +1,7 @@
 {
   "name": "Dhyan",
   "short_name": "Dhyan",
-  "description": "Tap once and study. A focus timer with a journal and three sounds. No ads, no account, saved on your phone.",
+  "description": "A flip clock with a timer, a Pomodoro timer and a stopwatch. No sound, no ads, no account.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

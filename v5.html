@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dhyan</title>
+<meta name="description" content="Dhyan: tap once and study. A focus timer with a journal and three sounds.">
+<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Dhyan 5: one circle. Tap it and study.
+   The look is Naad 5.0.0: system font, two greys and one accent, light and dark from the phone.
+   Three sounds, two lengths and one switch sit at the bottom and disappear while a session runs.
+   The old app is full.html. REMOVED.md says where everything went. */
+:root{--bg:#f7f6f2;--ink:#1c1c1a;--muted:#8a8982;--faint:#dddbd3;--accent:#c8642d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f0e;--ink:#ecebe6;--muted:#7d7c76;--faint:#2a2a27;--accent:#e08a4f;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
+[hidden]{display:none!important}
+#app{height:100%;max-width:440px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 28px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+
+.head{text-align:center;min-height:64px}
+.head h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
+.head p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+
+.mid{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+#go{position:relative;width:min(62vw,236px,36vh);aspect-ratio:1;border-radius:50%;flex:none}
+#go svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#go circle{fill:none;stroke-width:2.5}
+#track{stroke:var(--faint)}
+#arc{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s linear}
+.resting #arc{stroke:var(--muted)}
+#face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#time{font-size:44px;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#sub{font-size:13px;color:var(--muted)}
+#tri{width:0;height:0;border-style:solid;border-width:22px 0 22px 36px;border-color:transparent transparent transparent var(--ink);margin-left:10px}
+
+/* the Gayatri. The line being sung is dark, the rest wait in grey. */
+#mantra{text-align:center;font-family:"Noto Sans Devanagari","Kohinoor Devanagari","Mangal",system-ui,sans-serif;font-size:19px;line-height:2.05;color:var(--muted)}
+#mantra span{display:block;transition:color .5s}
+#mantra span.now{color:var(--ink)}
+
+/* the journal question, asked after a focus session and never before one */
+#ask{width:100%;text-align:center}
+#ask p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chips button,.chips input{padding:9px 15px;border-radius:999px;font-size:14px;border:1px solid var(--faint);background:none}
+.chips button[aria-pressed="true"]{border-color:var(--ink);font-weight:600}
+.chips input{width:108px;text-align:center;outline:0}
+.chips input:focus{border-color:var(--accent)}
+.chips input::placeholder{color:var(--muted)}
+
+.opts{width:100%;display:flex;flex-direction:column;gap:12px;transition:opacity .5s,visibility .5s}
+.row{display:flex;justify-content:center;gap:8px}
+.row button{flex:1;max-width:124px;padding:11px 4px;border-radius:999px;font-size:14px;color:var(--muted);border:1px solid transparent}
+.row button[aria-pressed="true"]{color:var(--ink);border-color:var(--faint);font-weight:600}
+#pre{align-self:center;display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:14px;color:var(--muted)}
+#pre i{width:34px;height:20px;border-radius:999px;background:var(--faint);position:relative;flex:none;transition:background .2s}
+#pre i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--bg);transition:transform .2s}
+#pre[aria-checked="true"]{color:var(--ink)}
+#pre[aria-checked="true"] i{background:var(--accent)}
+#pre[aria-checked="true"] i::after{transform:translateX(14px)}
+#pre:disabled{opacity:.4;cursor:default}
+#openLog{align-self:center;padding:8px 10px;font-size:13px;color:var(--muted)}
+.busy .opts{opacity:0;visibility:hidden;pointer-events:none}
+
+/* the journal: one sheet over the screen */
+#log{position:fixed;inset:0;z-index:5;background:var(--bg);overflow-y:auto}
+#log .in{max-width:440px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 28px max(28px,env(safe-area-inset-bottom))}
+#log header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+#log h2{margin:0;font-size:22px;font-weight:600}
+#log h3{margin:28px 0 8px;font-size:13px;font-weight:400;color:var(--muted)}
+#closeLog{padding:8px 0 8px 16px;font-size:14px;color:var(--muted)}
+#today{font-size:24px;font-weight:300;margin:0}
+.tr{display:grid;grid-template-columns:1fr auto 76px;gap:12px;padding:10px 0;border-bottom:1px solid var(--faint);font-size:15px}
+.tr span+span{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.none{font-size:14px;color:var(--muted);margin:0}
+.acts{display:flex;gap:10px;margin-top:10px}
+.acts button,.acts label{flex:1;text-align:center;padding:11px 4px;border-radius:999px;border:1px solid var(--faint);font-size:14px;cursor:pointer}
+#bkNote,#bkAsk p{font-size:13px;color:var(--muted);margin:0}
+#bkAsk{margin-top:14px}
+@media (max-height:720px){.mid{gap:14px}#go{width:min(62vw,236px,30vh)}#time{font-size:38px}#mantra{font-size:16px;line-height:1.8}.opts{gap:6px}}
+#toast{position:fixed;left:50%;bottom:28px;z-index:9;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;max-width:88vw;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="head"><h1 id="title"></h1><p id="hint"></p></div>
+
+  <div class="mid">
+    <button id="go" type="button" aria-label="Start">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle id="track" cx="50" cy="50" r="48"/><circle id="arc" cx="50" cy="50" r="48" stroke-dasharray="301.6" stroke-dashoffset="301.6"/></svg>
+      <span id="face"><span id="tri"></span><span id="time" hidden></span><span id="sub" hidden></span></span>
+    </button>
+    <div id="mantra" lang="sa" hidden></div>
+    <div id="ask" hidden><p id="askQ"></p><div class="chips" id="askChips"></div></div>
+  </div>
+
+  <div class="opts">
+    <div class="row" id="modes" role="group" aria-label="Sound"></div>
+    <div class="row" id="mins" role="group" aria-label="Focus length"></div>
+    <button id="pre" type="button" role="switch" aria-checked="true"><i></i><span>Begin with Gayatri, 3 min</span></button>
+    <button id="openLog" type="button"></button>
+  </div>
+</div>
+
+<div id="log" hidden>
+  <div class="in">
+    <header><h2>Journal</h2><button id="closeLog" type="button">Close</button></header>
+    <p id="today"></p>
+    <div id="rowsToday"></div>
+    <h3>Last 7 days</h3>
+    <div id="rowsWeek"></div>
+    <h3 id="allTime"></h3>
+    <h3>Backup</h3>
+    <p id="bkNote"></p>
+    <div class="acts"><button id="bkSave" type="button">Back up</button><label for="bkFile">Restore</label></div>
+    <input id="bkFile" type="file" hidden>
+    <div id="bkAsk" hidden></div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="naad.js?v=5.0.0"></script>
+<script>
+/* =====================================================================
+   DHYAN 5
+   One file, no build step. Sections:
+     1. What is on the screen   the three sounds, the two lengths, the Gayatri score
+     2. State                   the journal and three choices, saved on the phone
+     3. Helpers
+     4. Audio                   one AudioContext; tone, background, tanpura, the Gayatri guide voice, the bowl
+     5. Session                 Gayatri opening, focus, break, the clock
+     6. Journal                 the question after a session, the journal sheet, backup
+     7. Screen and boot
+   The sound engine is naad.js, a byte-for-byte copy of sounds.js from Naad 5.0.0.
+   Sections 1 and 4 are Naad 5.0.0's own code: MODES, SCORE, createGuide() and bell() are copied unchanged.
+   ===================================================================== */
+'use strict';
+var NS = window.NaadSound;
+
+/* ---------------------------------------------------------------- 1. WHAT IS ON THE SCREEN */
+/* Each sound is a fixed recipe, so there is nothing to tune.
+     tone    [carrier, beat]   a binaural beat: left ear carrier - beat/2, right ear carrier + beat/2
+     amb     [scene id, level] one background from NaadSound.SCENES
+     gayatri true              tanpura on Sa and the guide voice singing the three Vedic accents */
+var MODES = [
+  { id: 'focus',   name: 'Focus',   hint: 'Earphones on. Eyes on the book.', tone: [360, 40], amb: ['brown', 0.5] },   // 340 Hz left, 380 Hz right
+  { id: 'gayatri', name: 'Gayatri', hint: 'Recite with the tone, aloud or within.', gayatri: true },
+  { id: 'rain',    name: 'Rain',    hint: 'No earphones needed.', amb: ['rain', 0.6] }
+];
+var MINS = [25, 50];                                     // focus lengths
+var REST = { 25: 5, 50: 10 };                            // the break that follows each one
+var TONE_VOL = 0.42;
+var OPENING = 8;                                         // mantras in "Begin with Gayatri": 8 take 3 min 11 s
+var GLIDE = 3;                                           // seconds the tanpura rings on under the next sound
+
+/* The Gayatri (Rigveda 3.62.10) with Om and the vyahritis, as it is recited on three pitches:
+     L anudatta, a whole tone under Sa (8/9)      M udatta and the unmarked syllables, on Sa
+     H svarita, a semitone over Sa (16/15)
+   The marks follow the printed accented text:
+     ॐ भूर्भुवः॒ स्वः॑ । तत्स॑वि॒तुर्वरे᳚ण्यं॒ भर्गो॑ दे॒वस्य॑ धीमहि । धियो॒ यो नः॑ प्रचो॒दया᳚त् ॥
+   Each syllable is [pitch, beats]. A long syllable takes 1.5 beats, the long svarita (᳚) takes 2 and rises from Sa. */
+var SA = 138.59, RATIO = { L: 8 / 9, M: 1, H: 16 / 15 }, BEAT = 0.46, GAP = 0.9, BREATH = 2.6;
+var SCORE = [
+  { text: 'ॐ भूर्भुवः॒ स्वः॑',            syl: [['M', 3.5], ['M', 1.5], ['M', 1], ['L', 1.5], ['H', 2]] },
+  { text: 'तत्स॑वि॒तुर्वरे᳚ण्यं॒',          syl: [['M', 1], ['H', 1], ['L', 1], ['M', 1.5], ['M', 1], ['R', 2], ['L', 1.5]] },
+  { text: 'भर्गो॑ दे॒वस्य॑ धीमहि',         syl: [['M', 1.5], ['H', 1.5], ['L', 1.5], ['M', 1], ['H', 1], ['M', 1.5], ['M', 1], ['M', 1.5]] },
+  { text: 'धियो॒ यो नः॑ प्रचो॒दया᳚त्',     syl: [['M', 1], ['L', 1.5], ['M', 1.5], ['H', 1.5], ['M', 1], ['L', 1.5], ['M', 1], ['R', 2.5]] }
+];
+/* How long the opening lasts. The guide waits 1.2 s, sings OPENING mantras, and each mantra ends in a silent
+   breath of BREATH seconds. The opening ends 1.3 s into the last breath, so the voice is never cut off. */
+var MANTRA_S = SCORE.reduce(function (a, l) { return a + l.syl.reduce(function (b, s) { return b + s[1]; }, 0); }, 0) * BEAT + (SCORE.length - 1) * GAP + BREATH;
+var OPENING_S = 1.2 + OPENING * MANTRA_S - 1.3;
+
+/* ---------------------------------------------------------------- 2. STATE */
+/* The journal lives in the same place and shape as before ('dhyan.v1'), so full.html and every old backup still read it.
+   This screen adds one key, S.min = {mode, mins, gayatri}, and leaves the rest of the object alone. */
+var KEY = 'dhyan.v1';
+var HUES = [200, 340, 135, 275, 28, 5, 175, 50];         // subject colours, used by full.html
+var DAY0 = 4 * 3600000;                                  // a study day runs 4 am to 4 am
+var S;
+function blank() {
+  return { v: 3, born: Date.now(), sessions: [], tag: 'Study', lastBackup: 0,
+           tags: [{ n: 'Study', h: 200 }, { n: 'Revision', h: 340 }, { n: 'MCQs', h: 135 }, { n: 'Reading', h: 275 }] };
+}
+function tidy(o) {                                       // accept saved or imported data, or return null
+  if (!o || !Array.isArray(o.sessions)) return null;
+  o.sessions = o.sessions.filter(function (x) { return x && typeof x.m === 'number' && typeof x.t === 'number'; });
+  if (!Array.isArray(o.tags) || !o.tags.length) o.tags = blank().tags;
+  if (!o.tags.some(function (g) { return g.n === o.tag; })) o.tag = o.tags[0].n;
+  var p = o.min || {};
+  o.min = { mode: MODES.some(function (m) { return m.id === p.mode; }) ? p.mode : 'focus',
+            mins: MINS.indexOf(p.mins) >= 0 ? p.mins : 25, gayatri: p.gayatri !== false };
+  return o;
+}
+function load() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} S = tidy(o) || tidy(blank()); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+load();
+
+/* ---------------------------------------------------------------- 3. HELPERS */
+function $(q) { return document.querySelector(q); }
+function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
+function mode() { return MODES.filter(function (m) { return m.id === S.min.mode; })[0]; }
+function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s %= 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function isoDate(ts) { var d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dayNum(ts) { var d = new Date(ts - DAY0); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function fmtMin(m) { m = Math.round(m); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' m' : ''); }
+function count(n) { return n + (n === 1 ? ' session' : ' sessions'); }
+function hue(n) { for (var i = 0; i < S.tags.length; i++) if (S.tags[i].n === n) return S.tags[i].h; return 28; }
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3500); }
+
+/* ---------------------------------------------------------------- 4. AUDIO */
+var ctx = null, lim = null, tone = null, amb = null, chant = null, keep = null, guide = null, droneT = 0;
+function initAudio() {
+  if (ctx) return true;
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !NS) { toast('This browser cannot play sound. The timer still runs.'); return false; }
+  try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
+  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); chant = NS.createChant(ctx, lim);
+  keep = NS.keepAlive(); guide = createGuide(ctx, lim);
+  amb.onchange = function (id, state) { if (state === 'error') toast('Could not load the sound. Open the app online once, then it works offline.'); };
+  return true;
+}
+
+/*
+ * createGuide(ctx, dest) -> guide
+ *   A soft voice an octave over Sa that sings the Gayatri's pitch line, so you can recite along with it.
+ *   One oscillator runs the whole time. Each mantra is written onto it ahead of time as pitch and level
+ *   curves, so it keeps time when the phone throttles the page. Every change glides: no jump in pitch or level.
+ *   on(bool)
+ *   online(i)   called as line i of SCORE begins.   oncount(n)   called as mantra n begins.
+ */
+function createGuide(ctx, dest) {
+  var out = ctx.createGain(), lp = ctx.createBiquadFilter(), osc = null, on = false, timer = 0, next = 0, n = 0, epoch = 0, api;
+  out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out); out.connect(dest);
+  var PEAK = 0.11, f0 = SA * 2;
+  function later(t, fn) { var ep = epoch; setTimeout(function () { if (on && ep === epoch) fn(); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
+  function mantra(t) {                                     // write one mantra starting at t; return when the next may start
+    var g = out.gain, f = osc.frequency;
+    SCORE.forEach(function (line, li) {
+      (function (at) { later(at, function () { if (api.online) api.online(li); }); })(t);
+      g.setTargetAtTime(PEAK, t, 0.09);                    // breathe in to the line
+      line.syl.forEach(function (s) {
+        var d = s[1] * BEAT;
+        if (s[0] === 'R') { f.setTargetAtTime(f0, t, 0.03); f.setTargetAtTime(f0 * RATIO.H, t + d * 0.35, 0.06); }   // long svarita: start on Sa, rise
+        else f.setTargetAtTime(f0 * RATIO[s[0]], t, 0.03);
+        g.setTargetAtTime(PEAK, t, 0.03); g.setTargetAtTime(PEAK * 0.55, t + d - 0.07, 0.03);                          // a small dip marks each syllable
+        t += d;
+      });
+      g.setTargetAtTime(0, t, 0.14);                       // let the line die away
+      t += li === SCORE.length - 1 ? BREATH : GAP;
+    });
+    return t;
+  }
+  function run() {
+    if (!on) return;
+    if (next < ctx.currentTime) next = ctx.currentTime + 1.2;            // let the tanpura sound first
+    while (next < ctx.currentTime + 2) {
+      (function (k, at) { later(at, function () { if (api.oncount) api.oncount(k); }); })(++n, next);
+      next = mantra(next);
+    }
+  }
+  api = {
+    online: null, oncount: null,
+    on: function (b) {
+      if (b === on) return; on = !!b; epoch++; clearInterval(timer); timer = 0;
+      var t = ctx.currentTime;
+      if (on) {
+        osc = ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f0; osc.connect(lp); osc.start();
+        next = 0; n = 0; run(); timer = setInterval(run, 250);
+      } else if (osc) {
+        var old = osc; osc = null;
+        if (out.gain.cancelAndHoldAtTime) { out.gain.cancelAndHoldAtTime(t); old.frequency.cancelAndHoldAtTime(t); }
+        else { out.gain.cancelScheduledValues(t); old.frequency.cancelScheduledValues(t); }
+        out.gain.setTargetAtTime(0, t, 0.25);
+        setTimeout(function () { try { old.stop(); old.disconnect(); } catch (e) {} }, 1800);
+      }
+    }
+  };
+  return api;
+}
+function bell() {                                        // a soft bowl on Sa: the session is over
+  if (!ctx) return;
+  var t = ctx.currentTime + 0.05;
+  [[SA * 2, 0.16, 6], [SA * 2 * 2.71, 0.06, 4], [SA * 2 * 5.15, 0.025, 2.2]].forEach(function (p) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = p[0];
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+    o.connect(g); g.connect(lim); o.start(t); o.stop(t + p[2] + 0.1);
+  });
+}
+/* sound(m)   play recipe m from MODES, or nothing when m is null. Everything fades, in the engine.
+   Going from the Gayatri opening to another sound, the tanpura rings on for GLIDE seconds under the new
+   sound before it fades, so the change is a glide and never a gap. */
+function sound(m) {
+  if (!ctx) return;
+  if (m && m.tone) tone.set({ freq: m.tone[0], mode: 'binaural', beat: m.tone[1], wave: 'sine', vol: TONE_VOL });
+  tone.on(!!(m && m.tone));
+  amb.active().forEach(function (id) { if (!m || !m.amb || m.amb[0] !== id) amb.set(id, 0); });
+  if (m && m.amb) amb.set(m.amb[0], m.amb[1]);
+  guide.on(!!(m && m.gayatri));
+  clearTimeout(droneT);
+  if (m && !m.gayatri && chant.isOn()) droneT = setTimeout(function () { chant.on(false); }, GLIDE * 1000);
+  else { chant.set({ sa: SA, drone: true, droneVol: 0.5, bpm: 0 }); chant.on(!!(m && m.gayatri)); }
+}
+
+/* ---------------------------------------------------------------- 5. SESSION */
+/* phase: idle -> open (Gayatri, if the switch is on) -> focus -> rest -> idle.
+   The opening is timed on the audio clock, because the voice is written on that clock.
+   Focus and the break are timed from timestamps, so a throttled page cannot lose or invent minutes. */
+var GAYATRI = MODES[1];
+var phase = 'idle', run = null, t0 = 0, endAt = 0, openEnd = 0, openWall = 0, tickT = 0, line = -1, mantras = 0, wakeLock = null;
+function start() {
+  var audio = initAudio();
+  if (audio) { ctx.resume(); try { keep.play().catch(function () {}); } catch (e) {} }
+  ask = null; line = -1; mantras = 0;
+  run = { mode: mode(), mins: S.min.mins };
+  if (audio) {
+    guide.online = function (i) { line = i; draw(); };
+    guide.oncount = function (k) { mantras = k; draw(); };
+  }
+  if (audio && S.min.gayatri && !run.mode.gayatri) {
+    phase = 'open'; openEnd = ctx.currentTime + OPENING_S; openWall = Date.now(); sound(GAYATRI);
+    if (run.mode.amb && run.mode.amb[0] === 'rain') try { fetch('audio/rain.opus').catch(function () {}); } catch (e) {}   // have the recording ready
+  } else focus();
+  clearInterval(tickT); tickT = setInterval(tick, 250); wake(); media(); draw();
+}
+function focus() {
+  phase = 'focus'; t0 = Date.now(); endAt = t0 + run.mins * 60000; line = -1; mantras = 0;
+  sound(run.mode); media(); draw();
+}
+function record(full) {                                  // write the focus to the journal. Under a minute is not kept
+  var m = Math.min((Date.now() - t0) / 60000, run.mins); if (m < 1) return null;
+  var x = { id: Date.now().toString(36), t: t0, m: Math.round(m * 10) / 10, tm: run.mins, tag: S.tag, h: hue(S.tag), full: !!full };
+  S.sessions.push(x); save(); return x;
+}
+function complete() {                                    // focus ran to the end: bowl, journal, break
+  var x = record(true);
+  sound(null); bell();
+  phase = 'rest'; t0 = Date.now(); endAt = t0 + REST[run.mins] * 60000; line = -1;
+  if (x) ask = x.id;
+  media(); draw();
+}
+function stop(done) {                                    // back to the start screen, from any phase
+  var was = phase, x = was === 'focus' ? record(false) : null;
+  phase = 'idle'; clearInterval(tickT); tickT = 0; line = -1;
+  sound(null); unwake();
+  if (done) { bell(); toast('Break over.'); }
+  else if (was === 'focus') toast(x ? fmtMin(x.m) + ' saved to the journal.' : 'Under a minute, so nothing was saved.');
+  if (x) ask = x.id;
+  media(); draw();
+  setTimeout(function () { if (phase === 'idle' && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, done ? 7000 : 4500);   // let the fade and the bowl finish, then let the phone sleep
+}
+function tick() {
+  var now = Date.now();
+  if (ctx && ctx.state !== 'running') ctx.resume();
+  if (phase === 'open' && (ctx.currentTime >= openEnd || now >= openWall + (OPENING_S + 3) * 1000)) { focus(); return; }
+  if (phase === 'focus' && now >= endAt) { complete(); return; }
+  if (phase === 'rest' && now >= endAt) { stop(true); return; }
+  draw();
+}
+function wake() {                                        // keep the screen on while a session runs. full.html, Setup, can switch this off
+  if ((S.set && S.set.awake === false) || wakeLock || !navigator.wakeLock) return;
+  try { navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; l.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {}); } catch (e) {}
+}
+function unwake() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+function media() {                                       // lock screen title and pause key
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: phase === 'rest' ? 'Break' : phase === 'open' ? 'Gayatri' : mode().name, artist: 'Dhyan' });
+    navigator.mediaSession.playbackState = phase === 'idle' ? 'paused' : 'playing';
+    navigator.mediaSession.setActionHandler('pause', function () { if (phase !== 'idle') stop(); });
+    navigator.mediaSession.setActionHandler('play', function () { if (phase === 'idle') start(); });
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (phase !== 'idle') { wake(); tick(); } });
+
+/* ---------------------------------------------------------------- 6. JOURNAL */
+/* The subject is asked after the session, never before it, so nothing stands between a tap and the book.
+   The session is already saved under the last subject used. One tap here corrects it. */
+var ask = null;                                          // id of the session waiting for its subject
+function recentTags() {                                  // subjects, the most recently studied first
+  var seen = {}, out = [];
+  for (var i = S.sessions.length - 1; i >= 0; i--) { var n = S.sessions[i].tag; if (n && !seen[n]) { seen[n] = 1; out.push(n); } }
+  S.tags.forEach(function (g) { if (!seen[g.n]) { seen[g.n] = 1; out.push(g.n); } });
+  return out;
+}
+function setSubject(name) {
+  name = name.trim(); if (!name) return;
+  var known = S.tags.filter(function (g) { return g.n.toLowerCase() === name.toLowerCase(); })[0];
+  if (known) name = known.n;
+  else { var used = S.tags.map(function (g) { return g.h; }), h = HUES.filter(function (v) { return used.indexOf(v) < 0; })[0]; S.tags.push({ n: name, h: h == null ? Math.floor(Math.random() * 360) : h }); }
+  var x = S.sessions.filter(function (s) { return s.id === ask; })[0];
+  if (x) { x.tag = name; x.h = hue(name); }
+  S.tag = name; ask = null; save(); draw();
+}
+function drawAsk() {
+  var box = $('#ask'), x = ask && S.sessions.filter(function (s) { return s.id === ask; })[0];
+  if (!x) { ask = null; box.hidden = true; box.dataset.id = ''; return; }
+  box.hidden = false; if (box.dataset.id === x.id) return; box.dataset.id = x.id;   // build once, so typing is not disturbed
+  $('#askQ').textContent = fmtMin(x.m) + ' saved. What did you study?';
+  var c = $('#askChips'); c.textContent = '';
+  recentTags().slice(0, 5).forEach(function (n) {
+    var b = el('button', n); b.type = 'button'; b.setAttribute('aria-pressed', n === x.tag); b.onclick = function () { setSubject(n); }; c.appendChild(b);
+  });
+  var inp = el('input'); inp.maxLength = 18; inp.placeholder = 'Other'; inp.setAttribute('aria-label', 'Another subject'); inp.enterKeyHint = 'done';
+  inp.onkeydown = function (e) { if (e.key === 'Enter') setSubject(inp.value); };
+  inp.onblur = function () { if (inp.value.trim()) setSubject(inp.value); };
+  c.appendChild(inp);
+}
+function tally(from) {                                   // [{n: subject, c: sessions, m: minutes}] since study day `from`, longest first
+  var o = {}; S.sessions.forEach(function (x) { if (dayNum(x.t) >= from) { var a = o[x.tag] || (o[x.tag] = { n: x.tag, c: 0, m: 0 }); a.c++; a.m += x.m; } });
+  return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.m - a.m; });
+}
+function rows(box, list) {
+  box.textContent = '';
+  if (!list.length) { var p = el('p', 'Nothing yet.'); p.className = 'none'; box.appendChild(p); return; }
+  list.forEach(function (a) { var r = el('div'); r.className = 'tr'; r.appendChild(el('span', a.n)); r.appendChild(el('span', a.c + '×')); r.appendChild(el('span', fmtMin(a.m))); box.appendChild(r); });
+}
+function sum(list, k) { return list.reduce(function (a, x) { return a + x[k]; }, 0); }
+function journal() {
+  var td = dayNum(Date.now()), today = tally(td), all = tally(-1e9);
+  $('#today').textContent = 'Today: ' + count(sum(today, 'c')) + (today.length ? ', ' + fmtMin(sum(today, 'm')) : '');
+  rows($('#rowsToday'), today); rows($('#rowsWeek'), tally(td - 6));
+  $('#allTime').textContent = 'All time: ' + count(sum(all, 'c')) + ', ' + fmtMin(sum(all, 'm'));
+  $('#bkNote').textContent = (S.lastBackup ? 'Last backup ' + new Date(S.lastBackup).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + '. ' : 'No backup yet. ') + 'Back up, choose Drive, and save it in App Backups, Dhyan.';
+}
+/* Backup file: {app:'dhyan', version:3, exported, data:<state>}, the same format as before.
+   A web page cannot write to Google Drive by itself, so Back up opens the phone's share sheet with the file,
+   where Drive is one tap. Where sharing a file is not allowed, the file goes to Downloads instead. */
+function backup() {
+  var d = JSON.parse(JSON.stringify(S)); if (d.pomo) d.pomo.run = null;
+  var text = JSON.stringify({ app: 'dhyan', version: 3, exported: new Date().toISOString(), data: d }), name = 'dhyan-backup-' + isoDate(Date.now());
+  function done() { S.lastBackup = Date.now(); save(); journal(); }
+  function download() {
+    try {
+      var u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = el('a'); a.href = u; a.download = name + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+      done(); toast('Saved to Downloads. Move it to Drive, App Backups, Dhyan.');
+    } catch (e) { toast('Could not save a backup here.'); }
+  }
+  var file = null;
+  try {
+    [new File([text], name + '.json', { type: 'application/json' }), new File([text], name + '.txt', { type: 'text/plain' })].forEach(function (f) {
+      if (!file && navigator.canShare && navigator.canShare({ files: [f] })) file = f;
+    });
+  } catch (e) {}
+  if (!file) { download(); return; }
+  navigator.share({ files: [file], title: name }).then(done, function (err) { if (!err || err.name !== 'AbortError') download(); });
+}
+function offerRestore(text) {
+  var box = $('#bkAsk'), o = null; box.textContent = ''; box.hidden = false;
+  try { o = JSON.parse(text); } catch (e) {}
+  var d = o && (o.app === 'dhyan' || o.app === 'akshay') ? tidy(o.data) : null;
+  if (!d) { box.appendChild(el('p', 'That is not a Dhyan backup.')); return; }
+  box.appendChild(el('p', 'Replace the journal on this phone with the backup from ' + new Date(o.exported).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' (' + count(d.sessions.length) + ')?'));
+  var r = el('div'), y = el('button', 'Replace'), n = el('button', 'Cancel'); r.className = 'acts'; y.type = n.type = 'button';
+  y.onclick = function () { d.min = S.min; d.lastBackup = Date.now(); S = d; save(); box.hidden = true; journal(); draw(); toast('Backup restored.'); };
+  n.onclick = function () { box.hidden = true; };
+  r.appendChild(y); r.appendChild(n); box.appendChild(r);
+}
+
+/* ---------------------------------------------------------------- 7. SCREEN AND BOOT */
+function draw() {
+  var m = phase === 'open' ? GAYATRI : mode(), now = Date.now(), on = phase !== 'idle', frac = 0, left = 0;
+  if (phase === 'open') { left = (openEnd - ctx.currentTime) * 1000; frac = 1 - left / (OPENING_S * 1000); }
+  else if (on) { left = endAt - now; frac = (now - t0) / (endAt - t0); }
+  document.body.classList.toggle('busy', on || !!ask);
+  document.body.classList.toggle('resting', phase === 'rest');
+  $('#title').textContent = phase === 'rest' ? 'Break' : m.name;
+  $('#hint').textContent = phase === 'rest' ? 'Rest your eyes.' : phase === 'open' ? 'Recite along. Focus begins by itself.' : m.hint;
+  $('#go').setAttribute('aria-label', on ? 'Stop' : 'Start');
+  $('#tri').hidden = on; $('#time').hidden = $('#sub').hidden = !on;
+  if (on) {
+    $('#time').textContent = mmss(left);
+    $('#sub').textContent = phase === 'rest' ? 'Tap to end' : m.gayatri && mantras ? 'Mantra ' + mantras : 'Tap to stop';
+  }
+  $('#arc').style.strokeDashoffset = on ? 301.6 * (1 - Math.min(1, Math.max(0, frac))) : 301.6;
+  drawAsk();
+  $('#mantra').hidden = !m.gayatri || phase === 'rest' || !!ask;
+  Array.prototype.forEach.call($('#mantra').children, function (s, i) { s.className = i === line ? 'now' : ''; });
+  Array.prototype.forEach.call($('#modes').children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === S.min.mode); });
+  Array.prototype.forEach.call($('#mins').children, function (b) { b.setAttribute('aria-pressed', +b.dataset.m === S.min.mins); });
+  $('#pre').setAttribute('aria-checked', S.min.gayatri && !mode().gayatri); $('#pre').disabled = !!mode().gayatri;   // the Gayatri sound needs no Gayatri opening
+  var n = sum(tally(dayNum(now)), 'c');
+  $('#openLog').textContent = 'Journal' + (n ? ' · ' + count(n) + ' today' : '');
+}
+function build() {
+  MODES.forEach(function (m) {
+    var b = el('button', m.name); b.type = 'button'; b.dataset.id = m.id;
+    b.onclick = function () { S.min.mode = m.id; save(); draw(); };
+    $('#modes').appendChild(b);
+  });
+  MINS.forEach(function (n) {
+    var b = el('button', n + ' min'); b.type = 'button'; b.dataset.m = n;
+    b.onclick = function () { S.min.mins = n; save(); draw(); };
+    $('#mins').appendChild(b);
+  });
+  SCORE.forEach(function (l) { $('#mantra').appendChild(el('span', l.text.replace(/[\u0951\u0952\u1CDA]/g, ''))); });   // shown plain: the accent marks stay in SCORE, where the voice reads them
+  $('#go').onclick = function () { if (phase === 'idle') start(); else stop(); };
+  $('#pre').onclick = function () { S.min.gayatri = !S.min.gayatri; save(); draw(); };
+  $('#openLog').onclick = function () { journal(); $('#bkAsk').hidden = true; $('#log').hidden = false; };
+  $('#closeLog').onclick = function () { $('#log').hidden = true; };
+  $('#bkSave').onclick = backup;
+  $('#bkFile').onchange = function () { var f = this.files && this.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { offerRestore(String(rd.result)); }; rd.readAsText(f); this.value = ''; };
+}
+build(); draw();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
