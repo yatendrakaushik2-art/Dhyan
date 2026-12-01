@@ -1,3 +1,30 @@
+# What was taken off the main screen in 6.0.0
+
+On 1 Dec 2026, a few hours after 5.0.0, Dhyan became a plain timer app that looks like a flip clock: Clock, Timer, Pomodoro and Stopwatch. All sound left the main screen. Nothing was deleted from the repository.
+
+| What you want back | Where it is |
+| --- | --- |
+| The 5.0.0 one-circle screen with the Naad sounds, working | `v5.html`. Open `https://yatendrakaushik2-art.github.io/Dhyan/v5.html` |
+| The 4.2.0 retro app, working | `full.html`. Open `https://yatendrakaushik2-art.github.io/Dhyan/full.html` |
+
+Neither page is linked from the main screen. Type the address, or ask Claude. All three pages share one journal.
+
+| Removed in 6.0.0 | What it was | Where it is |
+| --- | --- | --- |
+| All sound | Focus (40 Hz beat over brown noise), Gayatri (tanpura and guide voice), Rain, the bowl at the end | `v5.html`, `naad.js`, `audio/rain.opus` |
+| Begin with Gayatri, 3 min | The Gayatri opening before a focus session | `v5.html` |
+| The mantra on screen | The Gayatri text with the sung line lit, and the mantra count | `v5.html` |
+| The one circle | Tap to start and stop, with a progress ring | `v5.html` |
+| The journal question | "What did you study?" after a session | `v5.html`. The main screen still saves each finished Pomodoro focus, under the subject used last |
+| The journal sheet | Today, 7 days and all time by subject | `v5.html`, and the fuller Journal tab in `full.html`. The main screen keeps one line: sessions and minutes today |
+| Backup and restore | Back up to Drive through the share sheet, restore from a file | `v5.html`, Journal. Also `full.html`, Setup |
+
+Kept from before: timestamps for all time keeping, the 4 am study day, the journal data.
+
+To bring sound back to the main screen, copy `initAudio()`, `sound()` and `bell()` from `v5.html` and load `naad.js`.
+
+---
+
 # What was taken off the main screen in 5.0.0
 
 On 1 Dec 2026 Dhyan was cut down to one circle, three sounds, two lengths and one switch, and the retro look was dropped. Nothing was deleted from the repository. This file says what left the main screen and where each thing is now.

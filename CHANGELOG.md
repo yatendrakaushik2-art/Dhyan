@@ -2,6 +2,36 @@
 
 All notable changes to Dhyan are recorded here, newest first.
 
+## 6.0.0 (2026-12-01)
+
+A timer app that looks like a flip clock. No sound.
+
+### Added
+- Flip cards: every number is a split-flap card. The top half folds down and the new number lands. Drawn in CSS, with the system font.
+- Clock: 12 or 24 hour, seconds on or off, date on or off, keep screen on.
+- Timer: presets from 1 to 90 minutes, any length typed as hours, minutes and seconds (up to 99:59:59), pause and resume, +1 min, the time it will end.
+- Pomodoro: focus, break, long break after every Nth focus, all four numbers adjustable, skip, reset, round markers, and "Run on by itself".
+- Stopwatch: start, stop, resume, laps with lap time and total, hundredths of a second.
+- Tap the cards to hide everything but the clock. Tap again to bring the controls back.
+- A dot beside a tab name shows that something is running there. A timer that ends while another tab is showing comes to the front.
+- Running timers survive a reload or the app being closed, as they did before 5.0.0.
+
+### Changed
+- When a timer or a Pomodoro phase ends the cards blink and the phone vibrates. There is no sound. If the app is off screen and notifications are allowed, a notification is shown.
+- A finished Pomodoro focus is still written to the journal (`dhyan.v1`), under the subject used last. Stopping a focus after at least a minute saves the minutes done.
+- The 5.0.0 screen is kept unchanged as `v5.html`. `full.html`, `naad.js`, `audio/`, `sounds.js`, `recordings.js` and `sounds/` are unchanged.
+- Timer state saves under a new key, `dhyan.t6`.
+- Service worker cache `dhyan-v9`, which now holds `v5.html`.
+
+### Removed from the main screen
+- All sound, the Gayatri opening, the one circle, the journal question and sheet, backup and restore. See `REMOVED.md`.
+
+### Tested
+- Headless Chrome, light and dark, 88 checks: the flip structure and animation, every clock option, timer presets, typed lengths, pause, +1 min, reload while running, the end alert, a full Pomodoro cycle with the journal, run on by itself, skip, reset, stopwatch laps and hours, small and landscape screens, and that no audio object is ever created. `v5.html` and `full.html` still open on the same journal.
+
+### Honest limits
+- With no sound, a timer cannot wake a sleeping phone. The alert is seen only while the screen is on, so "Keep screen on" is on by default. The time is still exact when the phone is woken.
+
 ## 5.0.0 (2026-12-01)
 
 One circle. Tap it and study. The retro look is gone, and the choices are down to three sounds, two lengths and one switch, which hide while a session runs. The sounds are Naad 5.0.0's.
